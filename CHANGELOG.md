@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.4.0
+
+Added course assignment tracking with explicit unknown statuses, and batch downloads with per-file results and no overwrites.
+
 ## v0.3.0
 
 Updated the HTML parser and validation dependencies. Improved browser session privacy, batch requests and download handling. Requires a supported Node.js version listed in package.json.

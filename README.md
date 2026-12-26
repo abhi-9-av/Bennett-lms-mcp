@@ -6,7 +6,9 @@ See the [changelog](CHANGELOG.md) for release notes and upgrade instructions.
 
 ## Capabilities
 
-### Tools (13)
+### Tools (15)
+- `lms_track_assignments` — Checks visible assignments by numeric course ID. Follow `nextOffset` for more pages. Unknown states require manual verification.
+- `lms_download_files` — Saves up to ten selected file or resource URLs. Skips duplicate URLs and reports failures in input order.
 - `lms_check_session` — Checks if the saved session is authenticated to Bennett LMS.
 - `lms_open_login` — Opens a visible browser window at `/login/index.php` for manual sign-in (supports SSO/MFA), returning immediately and saving session cookies automatically upon login.
 - `lms_logout` — Clears saved session cookies and storage state (`storage-state.json`).

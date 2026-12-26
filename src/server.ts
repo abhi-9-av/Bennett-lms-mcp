@@ -1,3 +1,4 @@
+import { downloadBatch, trackAssignments } from "./study.js";
 import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -633,6 +634,34 @@ export function createBennettLmsServer(client: LmsClient, config: LmsConfig): Mc
         const result = await client.downloadFile(urlOrPath, { filename, overwrite });
         return jsonResponse(result);
       })
+  );
+
+  server.registerTool(
+    "lms_track_assignments",
+    {
+      title: "Track Course Assignments",
+      description: "List visible assignments and submission states for one course. Follow nextOffset until null. Unknown means unverified.",
+      inputSchema: {
+        courseId: z.string().regex(/^\d+$/),
+        offset: z.number().int().nonnegative().default(0),
+        limit: z.number().int().min(1).max(20).default(10),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ courseId, offset, limit }) => withSafeToolExecution(async () =>
+      jsonResponse(await trackAssignments(client, courseId, offset, limit)))
+  );
+
+  server.registerTool(
+    "lms_download_files",
+    {
+      title: "Download Selected LMS Files",
+      description: "Save up to ten selected LMS resource or pluginfile URLs locally without overwriting. Results follow first occurrence order.",
+      inputSchema: { urls: z.array(z.string().min(1).max(4096)).min(1).max(10) },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    async ({ urls }) => withSafeToolExecution(async () =>
+      jsonResponse(await downloadBatch(client, config, urls)))
   );
 
   server.registerTool(

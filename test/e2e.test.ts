@@ -301,6 +301,12 @@ test("Full stdio MCP server E2E against realistic Bennett Moodle mock", async ()
     const assign = await callJson(client, "lms_get_assignment", { assignmentId: "192812" });
     assert.equal(assign.submissionStatus["Grading status"], "Not graded");
 
+    const tracker = await callJson(client, "lms_track_assignments", { courseId: "17251" });
+    assert.equal(tracker.totalVisible, 1);
+    assert.equal(tracker.assignments[0].state, "pending");
+    assert.match(tracker.assignments[0].due, /December/);
+    assert.equal(tracker.nextOffset, null);
+
     const forum = await callJson(client, "lms_get_forum", { forumId: "183574" });
     assert.equal(forum.mode, "forum");
     const thread = await callJson(client, "lms_get_forum", { url: forum.discussions[0].url });
@@ -318,6 +324,15 @@ test("Full stdio MCP server E2E against realistic Bennett Moodle mock", async ()
 
     const listedDl = await callJson(client, "lms_list_downloads");
     assert.equal(listedDl.count, 1);
+
+    const resource = "/mod/resource/view.php?id=183940";
+    const batch = await callJson(client, "lms_download_files", {
+      urls: [resource, resource, "/pluginfile.php/missing.pdf"],
+    });
+    assert.equal(batch.saved, 1);
+    assert.equal(batch.failed, 1);
+    assert.equal(batch.duplicates, 1);
+    assert.equal(batch.results[0].filename, "Lecture 1-2.pdf");
 
     const statusRes = await client.readResource({ uri: "bennett-lms://status" });
     assert.match((statusRes.contents[0] as { text: string }).text, /Test Student/);
