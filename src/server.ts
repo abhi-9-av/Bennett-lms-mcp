@@ -16,6 +16,7 @@ import {
   type CourseActivity,
   type CourseSummary,
   type DeadlineItem,
+  deadlineKey,
   parseAssignmentDetails,
   parseCourseContent,
   parseCourses,
@@ -420,7 +421,7 @@ export function createBennettLmsServer(client: LmsClient, config: LmsConfig): Mc
         const seen = new Set<string>();
         const deadlines: DeadlineItem[] = [];
         for (const item of [...calendarItems, ...timelineItems]) {
-          const key = `${item.url ?? ""}|${item.title}`;
+          const key = deadlineKey(item);
           if (seen.has(key)) continue;
           seen.add(key);
           deadlines.push(item);

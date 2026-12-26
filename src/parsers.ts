@@ -372,6 +372,14 @@ export function parseCourseContent(
   };
 }
 
+const bennettDate = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+});
+
+export function deadlineKey(item: DeadlineItem): string {
+  return JSON.stringify([item.url, item.title, item.dueText, item.course, item.eventType]);
+}
+
 /**
  * Extracts upcoming deadlines/events from Moodle calendar or dashboard timeline HTML.
  */
@@ -438,7 +446,7 @@ export function parseUpcomingDeadlines(html: string, pageUrl: string): DeadlineI
         if (tsAttr && /^\d+$/.test(tsAttr)) {
           const dt = new Date(Number(tsAttr) * 1000);
           if (!Number.isNaN(dt.getTime())) {
-            dateHeading = dt.toISOString().slice(0, 10);
+            dateHeading = bennettDate.format(dt);
           }
         }
       }
@@ -464,17 +472,17 @@ export function parseUpcomingDeadlines(html: string, pageUrl: string): DeadlineI
       $ev.attr("data-event-type") ||
       (/\bis due\b/i.test(rawTitle) ? "due" : undefined);
 
-    const dedupeKey = `${rawTitle}|${dueText ?? ""}|${url ?? ""}`;
-    if (seen.has(dedupeKey)) return;
-    seen.add(dedupeKey);
-
-    items.push({
+    const item: DeadlineItem = {
       title: rawTitle,
       ...(dueText ? { dueText } : {}),
       ...(course ? { course } : {}),
       ...(url ? { url } : {}),
       ...(eventType ? { eventType } : {}),
-    });
+    };
+    const key = deadlineKey(item);
+    if (seen.has(key)) return;
+    seen.add(key);
+    items.push(item);
   });
 
   return items;
@@ -528,18 +536,19 @@ export function parseGrades(html: string, pageUrl: string): GradeRow[] {
         if (!val) continue;
         const header = headers[i] || `col_${i}`;
         const cls = cellClasses[i] || "";
-        if ((header.includes("grade") && !header.includes("percentage")) || cls.includes("column-grade")) {
-          row.grade = val;
+        // Moodle's "Contribution to course total grade" is a separate column.
+        if (header.includes("contribution") || cls.includes("column-contribution")) {
+          row.contribution = val;
         } else if (header.includes("range") || cls.includes("column-range")) {
           row.range = val;
         } else if (header.includes("percentage") || cls.includes("column-percentage")) {
           row.percentage = val;
         } else if (header.includes("weight") || cls.includes("column-weight")) {
           row.weight = val;
-        } else if (header.includes("contribution") || cls.includes("column-contribution")) {
-          row.contribution = val;
         } else if (header.includes("feedback") || cls.includes("column-feedback")) {
           row.feedback = val;
+        } else if (header.includes("grade") || cls.includes("column-grade")) {
+          row.grade = val;
         } else {
           extraColumns[header] = val;
         }

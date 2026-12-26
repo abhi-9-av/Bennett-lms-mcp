@@ -22,6 +22,14 @@ function startFakeMoodleServer() {
       return;
     }
 
+    if (url.startsWith("/redirect/")) {
+      const location = url === "/redirect/local" ? "../pluginfile.php/1/mod_resource/content/1/slides.pdf"
+        : url === "/redirect/loop" ? "/redirect/loop" : "https://example.invalid/file.pdf";
+      res.writeHead(302, { Location: location });
+      res.end();
+      return;
+    }
+
     if (url.startsWith("/login/index.php")) {
       res.writeHead(200, { "Content-Type": "text/html" });
       res.end(`<body id="page-login-index"><form id="login"><input name="password"/></form></body>`);
@@ -140,6 +148,12 @@ test("LmsBrowserManager restores session state, unwraps Moodle resources, enforc
 
     const listed = mgr.listDownloads();
     assert.equal(listed.length, 2);
+
+    await assert.rejects(mgr.downloadFile("/redirect/external"), /does not match configured LMS origin/);
+    await assert.rejects(mgr.downloadFile("/redirect/loop"), /too many download redirects/i);
+    assert.equal(mgr.listDownloads().length, 2);
+    const redirected = await mgr.downloadFile("/redirect/local");
+    assert.equal(redirected.filename, "slides-3.pdf");
 
     // Multi-file folder gives helpful error listing files
     await assert.rejects(

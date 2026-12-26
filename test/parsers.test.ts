@@ -283,3 +283,18 @@ test("parseResourceLinks and parseReadablePage uncover embedded pluginfile.php a
   const page = parseReadablePage(urlHtml, `${BASE}/mod/url/view.php?id=300`);
   assert.deepEqual(page.externalUrls, ["https://docs.python.org/3/"]);
 });
+
+test("deadline timestamp fallback uses the Bennett calendar day at midnight IST", () => {
+  const timestamp = Date.parse("2026-12-01T00:00:00+05:30") / 1000;
+  const html = `<div data-region="event-list-content-date" data-timestamp="${timestamp}">
+    <div data-region="event-list-item"><a href="/mod/assign/view.php?id=1">Lab</a>
+    <time>23:59</time></div></div>`;
+  assert.equal(parseUpcomingDeadlines(html, BASE)[0].dueText, "2026-12-01 · 23:59");
+});
+
+test("course contribution does not replace the student's grade", () => {
+  const html = `<table class="user-grade"><thead><tr>
+    <th>Grade item</th><th>Grade</th><th>Contribution to course total grade</th>
+    </tr></thead><tbody><tr><th>Lab</th><td>85</td><td>17%</td></tr></tbody></table>`;
+  assert.deepEqual(parseGrades(html, BASE), [{ item: "Lab", grade: "85", contribution: "17%" }]);
+});

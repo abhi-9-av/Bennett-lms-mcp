@@ -531,6 +531,23 @@ export class LmsBrowserManager {
     });
   }
 
+  private async requestDownload(context: BrowserContext, target: URL) {
+    // Check each Location before Playwright sends the next request.
+    let url = target;
+    for (let hop = 0; hop <= 10; hop++) {
+      const response = await context.request.get(url.href, {
+        timeout: this.config.navigationTimeoutMs,
+        maxRedirects: 0,
+      });
+      if (![301, 302, 303, 307, 308].includes(response.status())) return response;
+      const location = response.headers().location;
+      await response.dispose();
+      if (!location) throw new Error("Download redirect missing Location header.");
+      url = resolveLmsUrl(new URL(location, url).href, this.config.baseUrl);
+    }
+    throw new Error("Too many download redirects.");
+  }
+
   private async fetchBinaryOrUnwrap(
     context: BrowserContext,
     targetUrl: URL,
@@ -542,29 +559,25 @@ export class LmsBrowserManager {
     body: Buffer;
     headerFilename?: string;
   }> {
-    const response = await context.request.get(targetUrl.toString(), {
-      timeout: this.config.navigationTimeoutMs,
-    });
-
-    if (!response.ok()) {
-      throw new Error(
-        `Download failed with HTTP ${response.status()} ${response.statusText()} for ${targetUrl.toString()}`
-      );
-    }
-
-    const contentLengthHeader = response.headers()["content-length"];
-    if (contentLengthHeader) {
-      const declaredBytes = Number.parseInt(contentLengthHeader, 10);
-      if (Number.isFinite(declaredBytes) && declaredBytes > this.config.maxDownloadBytes) {
+    const response = await this.requestDownload(context, targetUrl);
+    const headers = response.headers();
+    const finalUrl = response.url();
+    const contentType = headers["content-type"] || "application/octet-stream";
+    let body: Buffer;
+    try {
+      if (!response.ok()) {
+        throw new Error(`Download failed with HTTP ${response.status()} ${response.statusText()} for ${finalUrl}`);
+      }
+      const declaredBytes = Number.parseInt(headers["content-length"], 10);
+      if (declaredBytes > this.config.maxDownloadBytes) {
         throw new Error(
           `File size (${declaredBytes} bytes) exceeds max allowed download limit (${this.config.maxDownloadBytes} bytes).`
         );
       }
+      body = await response.body();
+    } finally {
+      await response.dispose();
     }
-
-    const finalUrl = response.url();
-    const contentType = response.headers()["content-type"] || "application/octet-stream";
-    const body = await response.body();
 
     if (body.byteLength > this.config.maxDownloadBytes) {
       throw new Error(
@@ -610,7 +623,7 @@ export class LmsBrowserManager {
       contentType,
       body,
       headerFilename: parseContentDispositionFilename(
-        response.headers()["content-disposition"]
+        headers["content-disposition"]
       ),
     };
   }

@@ -1,0 +1,14 @@
+# Changelog
+
+## v0.2.0
+
+- Grade reports keep the grade and the contribution to the course total in separate fields.
+- Dashboard deadlines use India Standard Time when Moodle provides a Unix timestamp without a date heading.
+- Calendar and dashboard results keep separate deadlines when dates, courses or event types differ. Exact duplicates still merge.
+- File downloads validate each redirect against the configured LMS origin and stop after ten redirects. External file hosts are unsupported.
+
+The 13 tools, two resources and two prompts keep their existing interfaces. To update a local checkout, run `git pull --ff-only`, `npm ci` and `npm run build`, then restart the MCP client.
+
+## v0.1.0
+
+Initial release of the local Bennett iLearn MCP server.

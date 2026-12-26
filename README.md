@@ -2,6 +2,8 @@
 
 A local Model Context Protocol (MCP) server for **Bennett University iLearn** (`https://lms.bennett.edu.in`) powered by **Playwright** persistent browser sessions and **Cheerio** Moodle HTML parsers.
 
+See the [changelog](CHANGELOG.md) for release notes and upgrade instructions.
+
 ## Capabilities
 
 ### Tools (13)

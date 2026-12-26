@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
@@ -157,6 +158,8 @@ test("MCP server registers all 13 tools, 2 resources, and 2 prompts", async () =
 
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
 
+  const manifest = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+  assert.equal(client.getServerVersion()?.version, manifest.version);
   const toolsResult = await client.listTools();
   const names = toolsResult.tools.map((t) => t.name).sort();
   assert.deepEqual(names, [
@@ -267,5 +270,35 @@ test("compiled dist/src/index.js starts over real stdio transport and lists all 
     assert.equal(listed.tools.length, 13);
   } finally {
     await client.close();
+  }
+});
+
+test("deadline tool merges duplicates but keeps recurring events and distinct courses", async () => {
+  const fake = new FakeLmsClient();
+  const event = (date: string, course: string) =>
+    `<div class="event"><h3 class="name">Lab</h3><div class="date">${date}</div>
+    <span class="course-name">${course}</span><a href="/mod/assign/view.php?id=1">Lab</a></div>`;
+  const first = event("Monday", "CS");
+  for (const [route, items] of [
+    ["/calendar/view.php?view=upcoming", first + event("Tuesday", "CS")],
+    ["/my/", first + event("Monday", "Math")],
+  ]) {
+    fake.pages.set(route, {
+      url: BASE + route, title: "Calendar", session: fake.session,
+      html: `<div class="eventlist">${items}</div>`,
+    });
+  }
+  const server = createBennettLmsServer(fake, loadConfig({}));
+  const client = new Client({ name: "deadline-test", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(a), client.connect(b)]);
+  try {
+    const result = await client.callTool({ name: "lms_get_upcoming_deadlines", arguments: {} });
+    const { deadlines } = JSON.parse(extractFirstText(result));
+    assert.deepEqual(deadlines.map((d: { dueText: string; course: string }) => [d.dueText, d.course]),
+      [["Monday", "CS"], ["Tuesday", "CS"], ["Monday", "Math"]]);
+  } finally {
+    await client.close();
+    await server.close();
   }
 });
