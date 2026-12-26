@@ -1,6 +1,6 @@
 {
   "name": "bennett-lms-mcp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Local Playwright-based MCP server for Bennett University iLearn LMS (lms.bennett.edu.in)",
   "type": "module",
   "main": "dist/src/index.js",
@@ -14,7 +14,9 @@
     "prepare": "npm run build",
     "doctor": "node dist/src/index.js --doctor",
     "check:package": "node scripts/check-package.mjs",
-    "verify": "npm test && npm run check:package && npm audit && npm run doctor"
+    "verify": "npm test && npm run check:package && npm audit && npm run doctor",
+    "setup": "node scripts/setup.mjs",
+    "config": "node dist/src/index.js --config"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
@@ -39,6 +41,7 @@
     "dist/src/index.js",
     "dist/src/parsers.js",
     "dist/src/server.js",
+    "dist/src/setup.js",
     "dist/src/study.js",
     "dist/src/version.js",
     "CHANGELOG.md",

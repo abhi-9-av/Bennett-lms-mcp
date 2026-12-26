@@ -9,9 +9,18 @@ import { version } from "./version.js";
 async function main() {
   if (process.argv[2] === "--version") return console.log(version);
   if (process.argv[2] === "--help") {
-    return console.log("bennett-lms-mcp [--version | --doctor | --help]  Start without flags for stdio MCP.");
+    return console.log("bennett-lms-mcp [--version | --doctor | --setup | --config | --help]  Start without flags for stdio MCP.");
   }
   if (process.argv[2] === "--doctor") return checkBrowser(loadConfig());
+  if (process.argv[2] === "--config" || process.argv[2] === "--setup") {
+    const { printConfig } = await import("./setup.js");
+    return printConfig(process.argv[2] === "--setup");
+  }
+  if (process.argv.length > 2) {
+    console.error("Unknown option. Run bennett-lms-mcp --help.");
+    process.exitCode = 1;
+    return;
+  }
   const config = loadConfig();
   const browserManager = new LmsBrowserManager(config);
   const server = createBennettLmsServer(browserManager, config);

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.0
+
+Added one-command setup, generated desktop client JSON, local plugin launching without a global npm install, and a Windows, macOS and Linux test workflow.
+
 ## v1.0.0
 
 First stable local release with 15 MCP tools, two resources and two prompts. Added pre-release package checks, student setup guidance, and filtering of sensitive URL parameters in tool results.

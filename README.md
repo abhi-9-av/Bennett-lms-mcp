@@ -6,45 +6,42 @@ Use your MCP client to check Bennett iLearn deadlines, track assignments, find l
 
 ## Quick start
 
-Use a desktop with Git, npm and Node.js 24.15.0 or newer in the 24.x line. Node 22.22.2+ in the 22.x line and Node 26+ are also supported by the package manifest.
+1. Install [Node.js](https://nodejs.org/) with npm. Use Node 24.15+ in the 24.x line, Node 26+, or Node 22.22.2+ in the 22.x line.
+2. Choose **Code → Download ZIP** on GitHub and extract it into a folder you plan to keep. Open Terminal or PowerShell inside the folder containing `package.json`.
+3. Run the setup command.
 
 ```sh
-git clone --branch v1.0.0 https://github.com/abhi-9-av/Bennett-lms-mcp.git
-cd Bennett-lms-mcp
-npm ci
-npx playwright install chromium
-npm run doctor
-node -p "require('node:path').resolve('dist/src/index.js')"
+npm run setup
 ```
 
-The last command prints the path to use in your MCP client's configuration. The browser check launches Chromium with a temporary profile and leaves your LMS session alone. If you already have a compatible Chromium browser, try the check before downloading another one.
+Setup runs `npm ci` to replace local dependencies and build the server, installs Playwright Chromium unless you configured a browser override, and checks browser startup and MCP tool discovery. It uses a temporary browser profile. It does not sign you in or change your MCP client settings.
 
-### Connect a desktop MCP client
+### Connect your client
 
-In a client that accepts `mcpServers` JSON, replace the example path below. On Windows, use forward slashes or escape backslashes. Restart the client after saving.
+Choose **one** method. Running two servers with the same browser profile can cause a profile lock.
 
-```json
-{
-  "mcpServers": {
-    "bennett-lms": {
-      "command": "node",
-      "args": ["/absolute/path/to/Bennett-lms-mcp/dist/src/index.js"]
-    }
-  }
-}
-```
+- **Desktop client with JSON settings** — Copy the JSON printed at the end of setup. If you already have an `mcpServers` object, add only its new `bennett-lms` entry. Save and restart the client. The generated paths are specific to your computer. Keep them private.
+- **Local Agent Plugin** — In a client supporting the [Agent Plugins 1.0 stdio specification](https://agent-plugins.org/specification), load the prepared folder containing `plugin.json`. The client needs `node` on its PATH and access to the built folder including `dist` and `node_modules`. This method includes the [weekly study skill](skills/weekly-study/SKILL.md) and needs no global npm install. If the client only accepts hosted plugins or copies the folder without its dependencies, use JSON settings where available.
 
-Ask the assistant to run `lms_open_login`. Sign in directly in the browser window, including any MFA checks. The window closes when the server detects a signed-in session. Run `lms_check_session` to verify.
+Ask the assistant to run `lms_open_login`. Sign in directly in the browser window, including any MFA checks. After the window closes, ask for `lms_check_session` and then `lms_list_courses`.
+
+### Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| Need the JSON again | Run `npm run --silent config` in the prepared folder. |
+| Moved the folder or changed Node installations | Regenerate the JSON and update the client. |
+| Browser launch fails | Run `npm run doctor`. Check any browser override or run `npx playwright install chromium` and retry. |
+| PowerShell blocks npm.ps1 | Run `npm.cmd run setup` instead. |
+| Folder or profile is locked | Close other instances of this server before retrying. |
+| Client cannot find the plugin command | Use the generated JSON, which contains the full Node and server paths. |
+
 
 ### Try it
 
 - “Check my deadlines and show which assignments are still drafts. Flag anything you couldn't verify.”
 - “Find slides on recursion across my courses. Show the file names before downloading.”
 - “Show my grades with each item's contribution in a separate column.”
-
-### Optional local plugin
-
-After setup, run `npm install --global .` and verify `bennett-lms-mcp --version`. A client supporting local Agent Plugins 1.0 and stdio can load this project folder. The command must be on the client's PATH. The plugin includes the [weekly study skill](skills/weekly-study/SKILL.md). Choose one connection method to avoid launching two servers with the same profile.
 
 ## Privacy and limits
 
@@ -78,6 +75,15 @@ After setup, run `npm install --global .` and verify `bennett-lms-mcp --version`
 ### Resources (2) & Prompts (2)
 - Resources: `bennett-lms://status`, `bennett-lms://downloads`
 - Prompts: `weekly-study-briefing`, `course-deep-dive`
+
+## Road to v2
+
+| Milestone | What students should be able to do | How to verify it |
+|---|---|---|
+| 1.1 | Set up a downloaded folder with one command | Check browser launch, generated JSON and plugin discovery on Windows, macOS and Linux. |
+| 1.2 | Connect using a tested guide for their client | Try a fresh setup in two real desktop clients, including a setup without a shell PATH. |
+| 1.3 | Upgrade without losing another MCP server or a saved session | Test upgrades, rollback and uninstall with synthetic profiles and sample client settings. |
+| 2.0 | Install a versioned distribution without a source build | Test the packaged release on all three systems, verify release contents and run an opt-in iLearn sign-in pilot. |
 
 ## Development
 

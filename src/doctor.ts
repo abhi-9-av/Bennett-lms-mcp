@@ -13,12 +13,12 @@ export async function checkBrowser(config: LmsConfig) {
   });
   try {
     await manager.checkBrowser();
-    console.log("Chromium launched successfully. No LMS login was attempted.");
+    console.error("Chromium launched successfully. No LMS login was attempted.");
   } catch {
     console.error("Chromium launch failed. Run npx playwright install chromium or configure LMS_EXECUTABLE_PATH.");
     process.exitCode = 1;
   } finally {
     await manager.close();
-    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 });
   }
 }
