@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium, type BrowserContext, type Page } from "playwright";
@@ -84,6 +85,7 @@ function parseContentDispositionFilename(headerValue: string | undefined): strin
 export class LmsBrowserManager {
   private context: BrowserContext | null = null;
   private contextHeadless: boolean | null = null;
+  private loginContext: BrowserContext | null = null;
   private loginWatcherTimer: NodeJS.Timeout | null = null;
   private lock: Promise<void> = Promise.resolve();
 
@@ -112,12 +114,15 @@ export class LmsBrowserManager {
   }
 
   private async saveStorageState(context: BrowserContext): Promise<void> {
-    fs.mkdirSync(path.dirname(this.config.stateFile), { recursive: true });
-    await context.storageState({ path: this.config.stateFile });
+    const target = this.config.stateFile;
+    fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
+    const state = await context.storageState();
+    const temp = `${target}.${randomUUID()}.tmp`;
     try {
-      fs.chmodSync(this.config.stateFile, 0o600);
-    } catch {
-      // Ignore chmod errors on filesystems that don't support POSIX modes.
+      fs.writeFileSync(temp, JSON.stringify(state), { flag: "wx", mode: 0o600 });
+      fs.renameSync(temp, target);
+    } finally {
+      fs.rmSync(temp, { force: true });
     }
   }
 
@@ -131,7 +136,7 @@ export class LmsBrowserManager {
   }
 
   private async launchContext(headless: boolean, restoreState: boolean): Promise<BrowserContext> {
-    fs.mkdirSync(this.config.profileDir, { recursive: true });
+    fs.mkdirSync(this.config.profileDir, { recursive: true, mode: 0o700 });
 
     const baseOptions = {
       headless,
@@ -183,6 +188,7 @@ export class LmsBrowserManager {
     this.stopLoginWatcher();
     if (this.context) {
       const ctx = this.context;
+      this.loginContext = null;
       this.context = null;
       this.contextHeadless = null;
       try {
@@ -271,7 +277,7 @@ export class LmsBrowserManager {
   }
 
   private async ensureHeadlessOrActiveContext(): Promise<BrowserContext> {
-    if (this.context && this.contextHeadless === false) {
+    if (this.context && this.context === this.loginContext) {
       const { authenticatedPage, session } = await this.inspectOpenContextSession(this.context);
       if (!session?.authenticated || !authenticatedPage) {
         throw new Error(
@@ -288,6 +294,13 @@ export class LmsBrowserManager {
     await this.closeContextInternal();
     this.context = await this.launchContext(this.config.headless, true);
     this.contextHeadless = this.config.headless;
+    const active = this.context;
+    active.on("close", () => {
+      if (this.context === active) {
+        this.context = null;
+        this.contextHeadless = null;
+      }
+    });
     return this.context;
   }
 
@@ -304,7 +317,7 @@ export class LmsBrowserManager {
    */
   async checkSession(): Promise<SessionCheckResult> {
     return this.runExclusive(async () => {
-      if (this.context && this.contextHeadless === false) {
+      if (this.context && this.context === this.loginContext) {
         const { openPages, authenticatedPage, session } =
           await this.inspectOpenContextSession(this.context);
         if (session?.authenticated && authenticatedPage) {
@@ -316,7 +329,7 @@ export class LmsBrowserManager {
           let currentUrl = "";
           let title = "";
           try {
-            currentUrl = activePage.url();
+            currentUrl = new URL(activePage.url()).origin;
             title = await activePage.title();
           } catch {
             // Mid-navigation
@@ -361,12 +374,14 @@ export class LmsBrowserManager {
       const context = await this.launchContext(false, false);
       this.context = context;
       this.contextHeadless = false;
+      this.loginContext = context;
 
       let closedByUser = false;
       context.on("close", () => {
         closedByUser = true;
         if (this.context === context) {
           this.stopLoginWatcher();
+          this.loginContext = null;
           this.context = null;
           this.contextHeadless = null;
         }
@@ -391,8 +406,8 @@ export class LmsBrowserManager {
             closedByUser: false,
             session,
             message: session.userName
-              ? `Logged in as ${session.userName}. Session saved to ${this.config.stateFile}.`
-              : `Logged in successfully. Session saved to ${this.config.stateFile}.`,
+              ? `Logged in as ${session.userName}. Session saved locally.`
+              : "Logged in successfully. Session saved locally.",
           };
         }
 
@@ -420,7 +435,7 @@ export class LmsBrowserManager {
         timedOut: clampedWaitSeconds > 0,
         closedByUser: false,
         message:
-          "Browser login window is open at https://lms.bennett.edu.in/login/index.php. Complete sign-in in that window (it will close automatically once authenticated), then run lms_check_session or any LMS tool.",
+          "Browser login window is open. Complete sign-in in that window (it will close automatically once authenticated), then run lms_check_session or any LMS tool.",
       };
     });
   }
@@ -440,6 +455,8 @@ export class LmsBrowserManager {
       }
 
       for (const filePath of [
+        path.join(this.config.profileDir, "Default", "Network", "Cookies"),
+        path.join(this.config.profileDir, "Default", "Network", "Cookies-journal"),
         this.config.stateFile,
         path.join(this.config.profileDir, "Default", "Cookies"),
         path.join(this.config.profileDir, "Default", "Cookies-journal"),
@@ -470,7 +487,9 @@ export class LmsBrowserManager {
       const page = await this.getWorkingPage(context);
 
       await page.goto(resolved.toString(), { waitUntil: "domcontentloaded" });
-      await page.waitForLoadState("networkidle", { timeout: 4500 }).catch(() => {});
+      if (!options?.waitForSelector) {
+        await page.waitForLoadState("networkidle", { timeout: 2000 }).catch(() => {});
+      }
 
       if (options?.waitForSelector) {
         await page
@@ -508,30 +527,32 @@ export class LmsBrowserManager {
 
       for (let i = 0; i < resolvedUrls.length; i += concurrency) {
         const batch = resolvedUrls.slice(i, i + concurrency);
-        const batchResults = await Promise.all(
+        // Settle every request before releasing the browser lock, even on failure.
+        const batchResults = await Promise.allSettled(
           batch.map(async (targetUrl) => {
-            const response = await context.request.get(targetUrl, {
-              timeout: this.config.navigationTimeoutMs,
-            });
-            const finalUrl = response.url();
-            const html = await response.text();
-            const session = detectSessionInfo(finalUrl, html, this.config.baseOrigin);
-            return {
-              url: finalUrl,
-              title: session.title,
-              html,
-              session,
-            };
+            const response = await this.requestOnOrigin(context, new URL(targetUrl));
+            try {
+              if (!response.ok()) throw new Error(`Course request returned HTTP ${response.status()}.`);
+              const url = response.url();
+              const html = await response.text();
+              const session = detectSessionInfo(url, html, this.config.baseOrigin);
+              return { url, title: session.title, html, session };
+            } finally {
+              await response.dispose();
+            }
           })
         );
-        results.push(...batchResults);
+        for (const result of batchResults) {
+          if (result.status === "rejected") throw result.reason;
+          results.push(result.value);
+        }
       }
 
       return results;
     });
   }
 
-  private async requestDownload(context: BrowserContext, target: URL) {
+  private async requestOnOrigin(context: BrowserContext, target: URL) {
     // Check each Location before Playwright sends the next request.
     let url = target;
     for (let hop = 0; hop <= 10; hop++) {
@@ -542,10 +563,10 @@ export class LmsBrowserManager {
       if (![301, 302, 303, 307, 308].includes(response.status())) return response;
       const location = response.headers().location;
       await response.dispose();
-      if (!location) throw new Error("Download redirect missing Location header.");
+      if (!location) throw new Error("LMS redirect missing Location header.");
       url = resolveLmsUrl(new URL(location, url).href, this.config.baseUrl);
     }
-    throw new Error("Too many download redirects.");
+    throw new Error("Too many LMS redirects.");
   }
 
   private async fetchBinaryOrUnwrap(
@@ -559,7 +580,7 @@ export class LmsBrowserManager {
     body: Buffer;
     headerFilename?: string;
   }> {
-    const response = await this.requestDownload(context, targetUrl);
+    const response = await this.requestOnOrigin(context, targetUrl);
     const headers = response.headers();
     const finalUrl = response.url();
     const contentType = headers["content-type"] || "application/octet-stream";
@@ -650,13 +671,24 @@ export class LmsBrowserManager {
       }
       const targetName = options?.filename?.trim() || fetched.headerFilename || urlFilename;
 
-      fs.mkdirSync(this.config.downloadsDir, { recursive: true });
+      fs.mkdirSync(this.config.downloadsDir, { recursive: true, mode: 0o700 });
       const savedPath = resolveUniqueDownloadPath(
         this.config.downloadsDir,
         targetName,
         Boolean(options?.overwrite)
       );
-      fs.writeFileSync(savedPath, fetched.body);
+      if (options?.overwrite) {
+        // Rename replaces a symlink itself, without writing through it.
+        const temp = path.join(this.config.downloadsDir, `.${randomUUID()}.tmp`);
+        try {
+          fs.writeFileSync(temp, fetched.body, { flag: "wx", mode: 0o600 });
+          fs.renameSync(temp, savedPath);
+        } finally {
+          fs.rmSync(temp, { force: true });
+        }
+      } else {
+        fs.writeFileSync(savedPath, fetched.body, { flag: "wx", mode: 0o600 });
+      }
 
       return {
         url: fetched.finalUrl,

@@ -1,4 +1,14 @@
-import * as cheerio from "cheerio";
+import { JSDOM } from "jsdom";
+import { jQueryFactory } from "jquery/factory-slim";
+
+// Parse each response in a separate inert document. No scripts or resource loading.
+const window = new JSDOM("").window;
+const select = jQueryFactory(window as unknown as Window);
+function load(html: string) {
+  const document = new window.DOMParser().parseFromString(html, "text/html");
+  return (target: string | HTMLElement) =>
+    typeof target === "string" ? select(target, document) : select(target);
+}
 
 export interface SessionInfo {
   authenticated: boolean;
@@ -115,7 +125,10 @@ function toAbsoluteUrl(href: string | undefined, baseUrl: string): string | unde
     return undefined;
   }
   try {
-    return new URL(trimmed, baseUrl).toString();
+    const url = new URL(trimmed, baseUrl);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return undefined;
+    for (const key of ["sesskey", "token", "access_token", "wstoken"]) url.searchParams.delete(key);
+    return url.href;
   } catch {
     return undefined;
   }
@@ -129,7 +142,7 @@ function scoreCourseName(name: string): number {
 /**
  * Checks whether the current URL/HTML represents a login or SSO page.
  */
-export function isLoginPage(url: string, html: string, expectedOrigin?: string): boolean {
+function isLoginUrl(url: string, expectedOrigin?: string): boolean {
   try {
     const parsed = new URL(url);
     if (expectedOrigin && parsed.origin !== expectedOrigin) {
@@ -142,7 +155,14 @@ export function isLoginPage(url: string, html: string, expectedOrigin?: string):
     return true;
   }
 
-  const $ = cheerio.load(html);
+  return false;
+}
+
+export function isLoginPage(url: string, html: string, expectedOrigin?: string): boolean {
+  return isLoginUrl(url, expectedOrigin) || hasLoginForm(load(html));
+}
+
+function hasLoginForm($: ReturnType<typeof load>) {
   return (
     $("form#login").length > 0 ||
     $('form[action*="login/index.php"]').length > 0 ||
@@ -159,10 +179,10 @@ export function detectSessionInfo(
   html: string,
   expectedOrigin?: string
 ): SessionInfo {
-  const $ = cheerio.load(html);
+  const $ = load(html);
   const title = cleanText($("title").first().text());
 
-  if (isLoginPage(url, html, expectedOrigin)) {
+  if (isLoginUrl(url, expectedOrigin) || hasLoginForm($)) {
     return { authenticated: false, url, title };
   }
 
@@ -203,7 +223,7 @@ export function detectSessionInfo(
  * Extracts deduplicated enrolled courses from Moodle dashboard or /my/courses.php HTML.
  */
 export function parseCourses(html: string, baseUrl: string): CourseSummary[] {
-  const $ = cheerio.load(html);
+  const $ = load(html);
   const byId = new Map<string, CourseSummary>();
 
   $("a[href]").each((_, el) => {
@@ -218,6 +238,7 @@ export function parseCourses(html: string, baseUrl: string): CourseSummary[] {
       return;
     }
 
+    if (parsed.origin !== new URL(baseUrl).origin) return;
     if (!/\/course\/view\.php$/i.test(parsed.pathname)) return;
     const courseId = parsed.searchParams.get("id");
     if (!courseId || !/^\d+$/.test(courseId)) return;
@@ -272,7 +293,7 @@ export function parseCourseContent(
     typeFilter?: string;
   }
 ): CourseContentResult {
-  const $ = cheerio.load(html);
+  const $ = load(html);
   const courseTitle =
     cleanText($(".page-header-headings h1, #page-header h1, h1").first().text()) ||
     cleanText($("title").first().text());
@@ -384,7 +405,7 @@ export function deadlineKey(item: DeadlineItem): string {
  * Extracts upcoming deadlines/events from Moodle calendar or dashboard timeline HTML.
  */
 export function parseUpcomingDeadlines(html: string, pageUrl: string): DeadlineItem[] {
-  const $ = cheerio.load(html);
+  const $ = load(html);
   const items: DeadlineItem[] = [];
   const seen = new Set<string>();
 
@@ -492,7 +513,7 @@ export function parseUpcomingDeadlines(html: string, pageUrl: string): DeadlineI
  * Extracts grade tables from Moodle overview or user grade reports.
  */
 export function parseGrades(html: string, pageUrl: string): GradeRow[] {
-  const $ = cheerio.load(html);
+  const $ = load(html);
   const rows: GradeRow[] = [];
 
   $("table.generaltable, table#overview-grade, table.user-grade").each((_, tableEl) => {
@@ -580,7 +601,7 @@ export function parseGrades(html: string, pageUrl: string): GradeRow[] {
  * Extracts structured assignment instructions, dates, status, feedback, and files.
  */
 export function parseAssignmentDetails(html: string, pageUrl: string): AssignmentDetails {
-  const $ = cheerio.load(html);
+  const $ = load(html);
 
   const title =
     cleanText($(".page-header-headings h1, #region-main h2, h1").first().text()) ||
@@ -634,7 +655,7 @@ export function parseAssignmentDetails(html: string, pageUrl: string): Assignmen
  * Extracts forum discussions or discussion thread posts.
  */
 export function parseForumPage(html: string, pageUrl: string): ForumResult {
-  const $ = cheerio.load(html);
+  const $ = load(html);
   const title =
     cleanText($(".page-header-headings h1, #region-main h2, h1").first().text()) ||
     cleanText($("title").first().text());
@@ -721,8 +742,8 @@ export function parseForumPage(html: string, pageUrl: string): ForumResult {
 }
 
 function parsePluginFileLinks(
-  $: cheerio.CheerioAPI,
-  scope: string | cheerio.Cheerio<any>,
+  $: ReturnType<typeof load>,
+  scope: string | JQuery<HTMLElement>,
   pageUrl: string
 ): Array<{ name: string; url: string }> {
   const $scope = typeof scope === "string" ? $(scope) : scope;
@@ -775,7 +796,7 @@ export function parseResourceLinks(
   files: Array<{ name: string; url: string }>;
   externalUrls: string[];
 } {
-  const $ = cheerio.load(html);
+  const $ = load(html);
   const scope = $("#region-main").length > 0 ? "#region-main" : "body";
   const files = parsePluginFileLinks($, scope, pageUrl);
 
@@ -800,7 +821,7 @@ export function parseReadablePage(
   pageUrl: string,
   maxChars = 18000
 ): ReadablePageResult {
-  const $ = cheerio.load(html);
+  const $ = load(html);
   const title =
     cleanText($(".page-header-headings h1, #page-header h1, h1").first().text()) ||
     cleanText($("title").first().text());

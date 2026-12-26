@@ -1,6 +1,6 @@
 {
   "name": "bennett-lms-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Local Playwright-based MCP server for Bennett University iLearn LMS (lms.bennett.edu.in)",
   "type": "module",
   "main": "dist/src/index.js",
@@ -14,12 +14,18 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
-    "cheerio": "^1.0.0",
+    "jquery": "^4.1.0",
+    "jsdom": "^31.3.0",
     "playwright": "^1.52.0",
-    "zod": "^3.25.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/jquery": "^4.0.1",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^22.0.0",
     "typescript": "^5.8.0"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   }
 }

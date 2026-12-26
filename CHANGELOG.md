@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.0
+
+Updated the HTML parser and validation dependencies. Improved browser session privacy, batch requests and download handling. Requires a supported Node.js version listed in package.json.
+
 ## v0.2.0
 
 - Grade reports keep the grade and the contribution to the course total in separate fields.

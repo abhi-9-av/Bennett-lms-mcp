@@ -150,7 +150,7 @@ test("LmsBrowserManager restores session state, unwraps Moodle resources, enforc
     assert.equal(listed.length, 2);
 
     await assert.rejects(mgr.downloadFile("/redirect/external"), /does not match configured LMS origin/);
-    await assert.rejects(mgr.downloadFile("/redirect/loop"), /too many download redirects/i);
+    await assert.rejects(mgr.downloadFile("/redirect/loop"), /too many LMS redirects/i);
     assert.equal(mgr.listDownloads().length, 2);
     const redirected = await mgr.downloadFile("/redirect/local");
     assert.equal(redirected.filename, "slides-3.pdf");
@@ -166,6 +166,17 @@ test("LmsBrowserManager restores session state, unwraps Moodle resources, enforc
       () => mgr.downloadFile("/pluginfile.php/1/huge.bin"),
       /exceeds max allowed/i
     );
+
+    await assert.rejects(mgr.fetchPagesFast(["/redirect/external"]), /does not match configured LMS origin/);
+    await assert.rejects(mgr.fetchPagesFast(["/missing"]), /HTTP 404/);
+    if (process.platform !== "win32") {
+      assert.equal(fs.statSync(stateFile).mode & 0o777, 0o600);
+      const outside = path.join(tmpRoot, "outside.txt");
+      fs.writeFileSync(outside, "original");
+      fs.symlinkSync(outside, path.join(downloadsDir, "shortcut.pdf"));
+      await mgr.downloadFile("/redirect/local", { filename: "shortcut.pdf", overwrite: true });
+      assert.equal(fs.readFileSync(outside, "utf8"), "original");
+    }
 
     // Logout clears state and next checkSession is unauthenticated
     const out = await mgr.logout();

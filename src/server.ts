@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
@@ -66,7 +67,7 @@ function errorResponse(message: string) {
 function assertAuthenticated(page: FetchedPage): void {
   if (!page.session.authenticated) {
     throw new Error(
-      `Not logged in to Bennett LMS (currently at ${page.url}). Run the "lms_open_login" tool first to sign in via browser.`
+      `Not logged in to Bennett LMS (session expired or login required). Run the "lms_open_login" tool first to sign in via browser.`
     );
   }
 }
@@ -158,7 +159,7 @@ function resolveCourseTarget(
 export function createBennettLmsServer(client: LmsClient, config: LmsConfig): McpServer {
   const server = new McpServer({
     name: "bennett-lms-mcp",
-    version: "0.2.0",
+    version: createRequire(import.meta.url)("../../package.json").version,
   });
 
   // ---------------------------------------------------------------------------
@@ -178,8 +179,6 @@ export function createBennettLmsServer(client: LmsClient, config: LmsConfig): Mc
         const session = await client.checkSession();
         return jsonResponse({
           baseUrl: config.baseUrl,
-          profileDir: config.profileDir,
-          stateFile: config.stateFile,
           ...session,
           nextStep: session.authenticated
             ? "Authenticated and ready."
@@ -664,7 +663,7 @@ export function createBennettLmsServer(client: LmsClient, config: LmsConfig): Mc
     "bennett-lms://status",
     {
       title: "Bennett LMS Configuration & Session Status",
-      description: "Shows configured base URL, profile/state paths, and live authentication state.",
+      description: "Shows the LMS origin and current authentication state.",
       mimeType: "application/json",
     },
     async (uri) => {
@@ -677,7 +676,6 @@ export function createBennettLmsServer(client: LmsClient, config: LmsConfig): Mc
             text: JSON.stringify(
               {
                 baseUrl: config.baseUrl,
-                downloadsDir: config.downloadsDir,
                 session,
               },
               null,

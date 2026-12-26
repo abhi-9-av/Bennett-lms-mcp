@@ -226,7 +226,7 @@ test("parseForumPage handles both forum discussion lists and thread posts", () =
       <tbody>
         <tr class="pinned">
           <th><a href="/mod/forum/discuss.php?d=555">Midterm Schedule Updated</a></th>
-          <td class="author">Prof. Rao</td>
+          <td class="author">Test Instructor</td>
           <td class="replies">2</td>
           <td class="lastpost">Mon 14 Dec</td>
         </tr>
@@ -244,7 +244,7 @@ test("parseForumPage handles both forum discussion lists and thread posts", () =
     <div class="page-header-headings"><h1>Midterm Schedule Updated</h1></div>
     <article class="forumpost" data-post-id="901">
       <h3 class="h6">Midterm Schedule Updated</h3>
-      <div class="author"><a href="/user/view.php?id=10">Prof. Rao</a> <time>14 Dec</time></div>
+      <div class="author"><a href="/user/view.php?id=10">Test Instructor</a> <time>14 Dec</time></div>
       <div class="post-content-container">
         <p>Exam moved to Room 204.</p>
         <a href="/pluginfile.php/55/mod_forum/attachment/schedule.pdf">schedule.pdf</a>
@@ -255,7 +255,7 @@ test("parseForumPage handles both forum discussion lists and thread posts", () =
   const thread = parseForumPage(threadHtml, `${BASE}/mod/forum/discuss.php?d=555`);
   assert.equal(thread.mode, "discussion");
   assert.equal(thread.posts?.length, 1);
-  assert.equal(thread.posts?.[0].author, "Prof. Rao");
+  assert.equal(thread.posts?.[0].author, "Test Instructor");
   assert.match(thread.posts?.[0].body || "", /Exam moved to Room 204/);
   assert.equal(thread.posts?.[0].attachments[0].name, "schedule.pdf");
 });
@@ -297,4 +297,14 @@ test("course contribution does not replace the student's grade", () => {
     <th>Grade item</th><th>Grade</th><th>Contribution to course total grade</th>
     </tr></thead><tbody><tr><th>Lab</th><td>85</td><td>17%</td></tr></tbody></table>`;
   assert.deepEqual(parseGrades(html, BASE), [{ item: "Lab", grade: "85", contribution: "17%" }]);
+});
+
+test("page links omit login tokens, credentials and active URL schemes", () => {
+  const page = parseReadablePage(`<main>
+    <a href="/item?id=3&amp;sesskey=sample">Item</a>
+    <a href="data:text/plain,hello">Inline</a>
+    <a href="https://user@example.org">Credentials</a>
+  </main>`, BASE);
+  assert.deepEqual(page.links, [{ text: "Item", url: BASE + "/item?id=3" }]);
+  assert.deepEqual(parseCourses('<a href="https://example.com/course/view.php?id=3">Other</a>', BASE), []);
 });

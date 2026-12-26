@@ -26,3 +26,19 @@ downloads/
 # Editor files
 .vscode/
 .idea/
+
+# Private release checks, local captures and credentials
+.release/
+*.log.*
+*.har
+*.trace
+*.pem
+*.key
+*.p12
+*.sqlite*
+*.tgz
+playwright-report/
+test-results/
+.envrc
+.npmrc
+storage-state.json.*.tmp

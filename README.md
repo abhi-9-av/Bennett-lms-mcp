@@ -1,6 +1,6 @@
 # Bennett LMS MCP Server (`bennett-lms-mcp`)
 
-A local Model Context Protocol (MCP) server for **Bennett University iLearn** (`https://lms.bennett.edu.in`) powered by **Playwright** persistent browser sessions and **Cheerio** Moodle HTML parsers.
+A local Model Context Protocol (MCP) server for **Bennett University iLearn** (`https://lms.bennett.edu.in`) powered by **Playwright** persistent browser sessions and **jsdom and jQuery** Moodle HTML parsers.
 
 See the [changelog](CHANGELOG.md) for release notes and upgrade instructions.
 
@@ -26,6 +26,8 @@ See the [changelog](CHANGELOG.md) for release notes and upgrade instructions.
 - Prompts: `weekly-study-briefing`, `course-deep-dive`
 
 ## Build & Test
+
+Use Node.js 22.22.2+, 24.15.0+ or 26+ (see package.json for exact ranges).
 
 ```bash
 npm install
