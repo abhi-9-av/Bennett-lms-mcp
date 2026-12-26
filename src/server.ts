@@ -32,7 +32,7 @@ export interface LmsClient {
   checkSession(): Promise<SessionCheckResult>;
   openLogin(waitSeconds?: number): Promise<LoginFlowResult>;
   logout(): Promise<{ loggedOut: boolean; message: string }>;
-  fetchPage(urlOrPath: string, options?: { waitForSelector?: string }): Promise<FetchedPage>;
+  fetchPage(urlOrPath: string, options?: { waitForSelector?: string; paginateCourses?: boolean }): Promise<FetchedPage>;
   fetchPagesFast(urlsOrPaths: string[]): Promise<FetchedPage[]>;
   downloadFile(
     urlOrPath: string,
@@ -84,6 +84,7 @@ async function withSafeToolExecution(fn: () => Promise<ReturnType<typeof jsonRes
 
 async function loadCourses(client: LmsClient): Promise<{
   sourceUrl?: string;
+  warning?: string;
   courses: CourseSummary[];
 }> {
   const merged = new Map<string, CourseSummary>();
@@ -96,11 +97,13 @@ async function loadCourses(client: LmsClient): Promise<{
   for (const candidate of candidates) {
     const page = await client.fetchPage(candidate.path, {
       waitForSelector: candidate.waitForSelector,
+      paginateCourses: candidate.path === "/my/courses.php",
     });
     assertAuthenticated(page);
     lastPage = page;
 
-    for (const course of parseCourses(page.html, page.url)) {
+    const snapshots = [page.html, ...(page.coursePages?.pages ?? [])];
+    for (const course of snapshots.flatMap(html => parseCourses(html, page.url))) {
       const existing = merged.get(course.id);
       if (!existing || course.name.length > existing.name.length) {
         merged.set(course.id, course);
@@ -132,6 +135,7 @@ async function loadCourses(client: LmsClient): Promise<{
 
   return {
     sourceUrl: lastPage?.url,
+    warning: lastPage?.coursePages?.warning,
     courses: Array.from(merged.values()),
   };
 }
@@ -237,7 +241,7 @@ export function createBennettLmsServer(client: LmsClient, config: LmsConfig): Mc
     },
     async ({ query }) =>
       withSafeToolExecution(async () => {
-        const { sourceUrl, courses } = await loadCourses(client);
+        const { sourceUrl, courses, warning } = await loadCourses(client);
         const needle = query?.trim().toLowerCase();
         const filtered = needle
           ? courses.filter(
@@ -250,6 +254,7 @@ export function createBennettLmsServer(client: LmsClient, config: LmsConfig): Mc
 
         return jsonResponse({
           sourceUrl,
+          warning,
           totalCourses: courses.length,
           count: filtered.length,
           courses: filtered,
@@ -335,6 +340,7 @@ export function createBennettLmsServer(client: LmsClient, config: LmsConfig): Mc
           throw new Error("Provide at least one of 'query' or 'typeFilter'.");
         }
 
+        let warning: string | undefined;
         let targetCourses: CourseSummary[];
         if (courseIds && courseIds.length > 0) {
           targetCourses = courseIds.map((raw) => {
@@ -349,6 +355,7 @@ export function createBennettLmsServer(client: LmsClient, config: LmsConfig): Mc
         } else {
           const loaded = await loadCourses(client);
           targetCourses = loaded.courses;
+          warning = loaded.warning;
         }
 
         const pages = await client.fetchPagesFast(
@@ -388,6 +395,7 @@ export function createBennettLmsServer(client: LmsClient, config: LmsConfig): Mc
         }
 
         return jsonResponse({
+          warning,
           coursesScanned: pages.length,
           matchCount: matches.length,
           matches,

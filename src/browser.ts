@@ -18,6 +18,7 @@ export interface FetchedPage {
   title: string;
   html: string;
   session: SessionInfo;
+  coursePages?: { pages: string[]; warning?: string };
 }
 
 export interface SessionCheckResult extends SessionInfo {
@@ -473,12 +474,58 @@ export class LmsBrowserManager {
     });
   }
 
+  private async coursePages(page: Page) {
+    const pages: string[] = [];
+    const seen = new Set<string>();
+    const selector = 'a[href*="course/view.php"]';
+    const incomplete = () => ({
+      pages, warning: "Course pagination stopped early. Check My courses for additional results.",
+    });
+    const started = Date.now();
+    while (true) {
+      const signature = await page.locator(selector).evaluateAll(links =>
+        links.map(link => link.getAttribute("href")).join("|"));
+      if (!signature || seen.has(signature)) return incomplete();
+      seen.add(signature);
+      const next = page.locator([
+        '.pagination a[rel="next"]', '.pagination [data-control="next"]',
+        '.pagination a[aria-label="Next"]', '.pagination button[aria-label="Next"]',
+        '.paging a[rel="next"]',
+      ].join(", ")).first();
+      if (!(await next.isVisible()) || await next.isDisabled() ||
+          await next.evaluate(el => !!el.closest('.disabled, [aria-disabled="true"]'))) return { pages };
+      if (pages.length >= 19 || Date.now() - started > 15000) return incomplete();
+      try {
+        const href = await next.getAttribute("href");
+        if (href && !href.startsWith("#")) {
+          const url = resolveLmsUrl(new URL(href, page.url()).href, this.config.baseUrl);
+          if (url.pathname !== "/my/courses.php") return incomplete();
+          const response = await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 5000 });
+          if (!response?.ok()) return incomplete();
+        } else {
+          await next.click({ timeout: 2500 });
+        }
+        await page.waitForFunction(({ selector, signature }) => {
+          const links = Array.from(document.querySelectorAll(selector));
+          return links.length > 0 && links.map(link => link.getAttribute("href")).join("|") !== signature;
+        }, { selector, signature }, { timeout: 3000 });
+        const current = resolveLmsUrl(page.url(), this.config.baseUrl);
+        if (current.pathname !== "/my/courses.php") return incomplete();
+        const html = await page.content();
+        if (!detectSessionInfo(page.url(), html, this.config.baseOrigin).authenticated) return incomplete();
+        pages.push(html);
+      } catch {
+        return incomplete();
+      }
+    }
+  }
+
   /**
    * Navigates to an LMS-origin URL/path in Playwright and returns rendered HTML plus session info.
    */
   async fetchPage(
     urlOrPath: string,
-    options?: { waitForSelector?: string }
+    options?: { waitForSelector?: string; paginateCourses?: boolean }
   ): Promise<FetchedPage> {
     const resolved = resolveLmsUrl(urlOrPath, this.config.baseUrl);
 
@@ -486,7 +533,8 @@ export class LmsBrowserManager {
       const context = await this.ensureHeadlessOrActiveContext();
       const page = await this.getWorkingPage(context);
 
-      await page.goto(resolved.toString(), { waitUntil: "domcontentloaded" });
+      const response = await page.goto(resolved.toString(), { waitUntil: "domcontentloaded" });
+      if (response && !response.ok()) throw new Error(`LMS page returned HTTP ${response.status()}.`);
       if (!options?.waitForSelector) {
         await page.waitForLoadState("networkidle", { timeout: 2000 }).catch(() => {});
       }
@@ -505,7 +553,10 @@ export class LmsBrowserManager {
         await this.saveStorageState(context);
       }
 
+      const coursePages = options?.paginateCourses && session.authenticated &&
+        new URL(finalUrl).pathname === "/my/courses.php" ? await this.coursePages(page) : undefined;
       return {
+        coursePages,
         url: finalUrl,
         title,
         html,

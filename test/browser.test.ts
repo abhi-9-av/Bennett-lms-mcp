@@ -36,6 +36,17 @@ function startFakeMoodleServer() {
       return;
     }
 
+    if (url.startsWith("/my/courses.php")) {
+      res.writeHead(200, { "Content-Type": "text/html" });
+      res.end(url.includes("page=2")
+        ? `<body data-userid="42"><a href="/course/view.php?id=2">Second</a>
+           <nav class="pagination"><button data-control="next"
+           onclick="document.querySelector('a').href='/course/view.php?id=3'; this.disabled=true">Next</button></nav></body>`
+        : `<body data-userid="42"><a href="/course/view.php?id=1">First</a>
+           <nav class="pagination"><a rel="next" href="?page=2">Next</a></nav></body>`);
+      return;
+    }
+
     if (url === "/my/") {
       res.writeHead(200, { "Content-Type": "text/html" });
       res.end(`<body id="page-my-index" data-userid="42"><div class="usermenu"><span class="usertext">Test User</span><a href="/login/logout.php">Logout</a></div></body>`);
@@ -130,6 +141,14 @@ test("LmsBrowserManager restores session state, unwraps Moodle resources, enforc
     const session = await mgr.checkSession();
     assert.equal(session.authenticated, true);
     assert.equal(session.userName, "Test User");
+
+    const courses = await mgr.fetchPage("/my/courses.php", {
+      paginateCourses: true, waitForSelector: "a",
+    });
+    assert.equal(courses.coursePages?.warning, undefined);
+    assert.equal(courses.coursePages?.pages.length, 2);
+    assert.match(courses.coursePages!.pages[1], /view.php\?id=3/);
+    await assert.rejects(mgr.fetchPage("/missing"), /HTTP 404/);
 
     const fastPages = await mgr.fetchPagesFast(["/course/view.php?id=101"]);
     assert.equal(fastPages.length, 1);

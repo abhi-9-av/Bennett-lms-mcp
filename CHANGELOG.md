@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.0
+
+Course lists and searches now follow supported Moodle pagination controls and warn about incomplete scans. Page requests distinguish HTTP failures from empty results.
+
 ## v0.5.0
 
 Added an installable CLI with offline browser checks, a package file allowlist, local plugin manifests and an optional weekly study skill.

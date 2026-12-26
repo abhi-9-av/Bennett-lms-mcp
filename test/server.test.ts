@@ -105,8 +105,11 @@ test("MCP server registers all 15 tools, 2 resources, and 2 prompts", async () =
     title: "My courses",
     html: `
       <a href="/course/view.php?id=101">CSET101 Intro to ...</a>
-      <a href="/course/view.php?id=102">MATH102 Calculus</a>
     `,
+    coursePages: {
+      pages: ['<a href="/course/view.php?id=102">MATH102 Calculus</a>'],
+      warning: "Partial course scan",
+    },
     session: fake.session,
   });
   fake.pages.set("/course/view.php?id=101", {
@@ -207,6 +210,8 @@ test("MCP server registers all 15 tools, 2 resources, and 2 prompts", async () =
   const coursesFiltered = JSON.parse(
     extractFirstText(await client.callTool({ name: "lms_list_courses", arguments: { query: "cset" } }))
   );
+  assert.equal(coursesFiltered.warning, "Partial course scan");
+  assert.equal(coursesFiltered.totalCourses, 2);
   assert.equal(coursesFiltered.count, 1);
   assert.equal(coursesFiltered.courses[0].id, "101");
   assert.equal(coursesFiltered.courses[0].name, "CSET101 Intro to Programming (Full Name)");
@@ -214,6 +219,7 @@ test("MCP server registers all 15 tools, 2 resources, and 2 prompts", async () =
   const searchRes = JSON.parse(
     extractFirstText(await client.callTool({ name: "lms_search_courses", arguments: { query: "recursion" } }))
   );
+  assert.equal(searchRes.warning, "Partial course scan");
   assert.equal(searchRes.coursesScanned, 2);
   assert.equal(searchRes.matchCount, 1);
   assert.equal(searchRes.matches[0].activity.name, "Recursion HW 1");
