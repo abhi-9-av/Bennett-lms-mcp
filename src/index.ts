@@ -4,7 +4,15 @@ import { LmsBrowserManager } from "./browser.js";
 import { loadConfig } from "./config.js";
 import { createBennettLmsServer } from "./server.js";
 
+import { checkBrowser } from "./doctor.js";
+import { version } from "./version.js";
+
 async function main() {
+  if (process.argv[2] === "--version") return console.log(version);
+  if (process.argv[2] === "--help") {
+    return console.log("bennett-lms-mcp [--version | --doctor | --help]  Start without flags for stdio MCP.");
+  }
+  if (process.argv[2] === "--doctor") return checkBrowser(loadConfig());
   const config = loadConfig();
   const browserManager = new LmsBrowserManager(config);
   const server = createBennettLmsServer(browserManager, config);

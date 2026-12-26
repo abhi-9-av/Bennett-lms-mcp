@@ -1,6 +1,6 @@
 {
   "name": "bennett-lms-mcp",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Local Playwright-based MCP server for Bennett University iLearn LMS (lms.bennett.edu.in)",
   "type": "module",
   "main": "dist/src/index.js",
@@ -10,14 +10,16 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/src/index.js",
-    "test": "tsc && node --test dist/test/*.test.js"
+    "test": "tsc && node --test dist/test/*.test.js",
+    "prepare": "npm run build",
+    "doctor": "node dist/src/index.js --doctor"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.0",
-    "jquery": "^4.1.0",
-    "jsdom": "^31.3.0",
-    "playwright": "^1.52.0",
-    "zod": "^4.6.7"
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "jquery": "4.1.0",
+    "jsdom": "31.3.0",
+    "playwright": "1.66.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/jquery": "^4.0.1",
@@ -27,5 +29,19 @@
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
-  }
+  },
+  "files": [
+    "dist/src/browser.js",
+    "dist/src/config.js",
+    "dist/src/doctor.js",
+    "dist/src/index.js",
+    "dist/src/parsers.js",
+    "dist/src/server.js",
+    "dist/src/study.js",
+    "dist/src/version.js",
+    "CHANGELOG.md",
+    "plugin.json",
+    "mcp.json",
+    "skills/weekly-study/SKILL.md"
+  ]
 }

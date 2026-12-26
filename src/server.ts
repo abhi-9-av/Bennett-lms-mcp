@@ -1,5 +1,5 @@
 import { downloadBatch, trackAssignments } from "./study.js";
-import { createRequire } from "node:module";
+import { version } from "./version.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import {
@@ -160,7 +160,7 @@ function resolveCourseTarget(
 export function createBennettLmsServer(client: LmsClient, config: LmsConfig): McpServer {
   const server = new McpServer({
     name: "bennett-lms-mcp",
-    version: createRequire(import.meta.url)("../../package.json").version,
+    version,
   });
 
   // ---------------------------------------------------------------------------

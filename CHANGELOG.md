@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.0
+
+Added an installable CLI with offline browser checks, a package file allowlist, local plugin manifests and an optional weekly study skill.
+
 ## v0.4.0
 
 Added course assignment tracking with explicit unknown statuses, and batch downloads with per-file results and no overwrites.

@@ -728,6 +728,13 @@ export class LmsBrowserManager {
     return files;
   }
 
+  async checkBrowser(): Promise<void> {
+    await this.runExclusive(async () => {
+      const context = await this.launchContext(true, false);
+      await context.close();
+    });
+  }
+
   async close(): Promise<void> {
     return this.runExclusive(async () => {
       await this.closeContextInternal();

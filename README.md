@@ -42,6 +42,10 @@ If no system Chrome/Edge/Brave is installed in `/Applications`, install Playwrig
 npx playwright install chromium
 ```
 
+## Local plugin
+
+Build and install the CLI from the repository with `npm ci` and `npm install --global .`. Run `bennett-lms-mcp --doctor` to test browser startup with a temporary profile. A client supporting local Agent Plugins 1.0 and stdio can load this folder with `plugin.json`, `mcp.json` and the optional weekly study skill. The command must be on the client's PATH. For other clients use the configuration below.
+
 ## Antigravity Configuration
 
 Replace the example path with your local project path and add this entry to `~/.gemini/config/mcp_config.json`:
