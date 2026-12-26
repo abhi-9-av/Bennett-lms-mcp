@@ -189,8 +189,13 @@ test("MCP server registers all 15 tools, 2 resources, and 2 prompts", async () =
     resourcesResult.resources.map((r) => r.uri).sort(),
     ["bennett-lms://downloads", "bennett-lms://status"]
   );
+  fake.session.url = BASE + "/my/?code=example-value&token=example-value";
   const statusResource = await client.readResource({ uri: "bennett-lms://status" });
   assert.match((statusResource.contents[0] as { text: string }).text, /Test Student/);
+
+  assert.doesNotMatch(JSON.stringify(statusResource.contents), /example-value/);
+  const sessionResult = await client.callTool({ name: "lms_check_session", arguments: {} });
+  assert.doesNotMatch(extractFirstText(sessionResult), /example-value|profileDir|stateFile/);
 
   const promptsResult = await client.listPrompts();
   assert.deepEqual(

@@ -92,3 +92,10 @@ test("sanitizeFilename, resolveSafeDownloadPath, and resolveUniqueDownloadPath p
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("rejects credentials in configuration and session actions in tool URLs", () => {
+  assert.throws(() => loadConfig({ LMS_BASE_URL: "https://user@example.org" }), /credentials/);
+  for (const link of ["/login/logout.php", "/course/view.php?sesskey=example"]) {
+    assert.throws(() => resolveLmsUrl(link, "https://example.org"), /read-only/);
+  }
+});

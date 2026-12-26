@@ -23,6 +23,9 @@ const DEFAULT_BASE_URL = "https://lms.bennett.edu.in";
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): LmsConfig {
   const rawBaseUrl = (env.LMS_BASE_URL || DEFAULT_BASE_URL).trim();
   const parsedBase = new URL(rawBaseUrl);
+  if (parsedBase.username || parsedBase.password) {
+    throw new Error("LMS_BASE_URL cannot contain credentials.");
+  }
   if (parsedBase.protocol !== "http:" && parsedBase.protocol !== "https:") {
     throw new Error(`LMS_BASE_URL must use http or https protocol, got: ${parsedBase.protocol}`);
   }
@@ -80,6 +83,9 @@ export function resolveLmsUrl(input: string, baseUrl: string): URL {
     );
   }
 
+  if (resolved.searchParams.has("sesskey") || resolved.pathname === "/login/logout.php") {
+    throw new Error("Use a read-only LMS link without session actions.");
+  }
   return resolved;
 }
 

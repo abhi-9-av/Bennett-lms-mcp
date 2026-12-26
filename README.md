@@ -1,8 +1,60 @@
-# Bennett LMS MCP Server (`bennett-lms-mcp`)
+# Bennett LMS MCP
 
-A local Model Context Protocol (MCP) server for **Bennett University iLearn** (`https://lms.bennett.edu.in`) powered by **Playwright** persistent browser sessions and **jsdom and jQuery** Moodle HTML parsers.
+Use your MCP client to check Bennett iLearn deadlines, track assignments, find lecture slides and read grade reports. This is an unofficial student project. Each student signs in through a separate local Chromium profile.
 
-See the [changelog](CHANGELOG.md) for release notes and upgrade instructions.
+**15 tools · 2 resources · 2 prompts** · [Release notes](CHANGELOG.md)
+
+## Quick start
+
+Use a desktop with Git, npm and Node.js 24.15.0 or newer in the 24.x line. Node 22.22.2+ in the 22.x line and Node 26+ are also supported by the package manifest.
+
+```sh
+git clone --branch v1.0.0 https://github.com/abhi-9-av/Bennett-lms-mcp.git
+cd Bennett-lms-mcp
+npm ci
+npx playwright install chromium
+npm run doctor
+node -p "require('node:path').resolve('dist/src/index.js')"
+```
+
+The last command prints the path to use in your MCP client's configuration. The browser check launches Chromium with a temporary profile and leaves your LMS session alone. If you already have a compatible Chromium browser, try the check before downloading another one.
+
+### Connect a desktop MCP client
+
+In a client that accepts `mcpServers` JSON, replace the example path below. On Windows, use forward slashes or escape backslashes. Restart the client after saving.
+
+```json
+{
+  "mcpServers": {
+    "bennett-lms": {
+      "command": "node",
+      "args": ["/absolute/path/to/Bennett-lms-mcp/dist/src/index.js"]
+    }
+  }
+}
+```
+
+Ask the assistant to run `lms_open_login`. Sign in directly in the browser window, including any MFA checks. The window closes when the server detects a signed-in session. Run `lms_check_session` to verify.
+
+### Try it
+
+- “Check my deadlines and show which assignments are still drafts. Flag anything you couldn't verify.”
+- “Find slides on recursion across my courses. Show the file names before downloading.”
+- “Show my grades with each item's contribution in a separate column.”
+
+### Optional local plugin
+
+After setup, run `npm install --global .` and verify `bennett-lms-mcp --version`. A client supporting local Agent Plugins 1.0 and stdio can load this project folder. The command must be on the client's PATH. The plugin includes the [weekly study skill](skills/weekly-study/SKILL.md). Choose one connection method to avoid launching two servers with the same profile.
+
+## Privacy and limits
+
+- Only use an account you are authorized to access. Never paste login credentials, cookies or MFA codes into chat. Keep the browser profile, session state and downloaded files private.
+- The server runs locally. Your MCP client receives tool outputs, which can include grades, names, forum content, file paths and assignment details. Check your client's data settings before connecting. This project has no analytics or hosted account service.
+- Use `lms_logout` to clear saved session cookies and the state file. Downloads remain on disk. Local logout does not revoke an identity provider's active sessions.
+- Treat LMS text and files as untrusted. Review downloads before opening. The server has no submission or posting tool. Visiting a page can still record activity on Moodle.
+- Course scans reflect the current Moodle view. Supported next-page controls are followed for up to 20 pages. Filters, collapsed sections, custom themes and dynamic loading may hide content. Check important dates and submissions in iLearn. Timestamp fallback uses India Standard Time.
+- Batch downloads accept up to ten LMS resource or direct file links. File size limits apply per file and Playwright can buffer the response before the size check.
+- Report issues with synthetic examples. Remove names, roll numbers, signed links and personal paths. Never attach browser data, raw LMS pages or private logs.
 
 ## Capabilities
 
@@ -27,39 +79,9 @@ See the [changelog](CHANGELOG.md) for release notes and upgrade instructions.
 - Resources: `bennett-lms://status`, `bennett-lms://downloads`
 - Prompts: `weekly-study-briefing`, `course-deep-dive`
 
-## Build & Test
+## Development
 
-Use Node.js 22.22.2+, 24.15.0+ or 26+ (see package.json for exact ranges).
-
-```bash
-npm install
-npm test
-```
-
-If no system Chrome/Edge/Brave is installed in `/Applications`, install Playwright's Chromium once:
-
-```bash
-npx playwright install chromium
-```
-
-## Local plugin
-
-Build and install the CLI from the repository with `npm ci` and `npm install --global .`. Run `bennett-lms-mcp --doctor` to test browser startup with a temporary profile. A client supporting local Agent Plugins 1.0 and stdio can load this folder with `plugin.json`, `mcp.json` and the optional weekly study skill. The command must be on the client's PATH. For other clients use the configuration below.
-
-## Antigravity Configuration
-
-Replace the example path with your local project path and add this entry to `~/.gemini/config/mcp_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "bennett-lms": {
-      "command": "node",
-      "args": ["/absolute/path/to/Bennett-lms-mcp/dist/src/index.js"]
-    }
-  }
-}
-```
+Run `npm run verify` from a checkout after setup. It builds the server, runs unit and MCP tests using a local Moodle mock, checks package contents, queries npm advisories and tests Chromium startup. No university account is needed. To build a local installable archive use `npm pack`. The package includes compiled server files, plugin metadata, the skill and documentation.
 
 ## Environment Variables (Optional)
 

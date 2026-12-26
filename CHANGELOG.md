@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.0
+
+First stable local release with 15 MCP tools, two resources and two prompts. Added pre-release package checks, student setup guidance, and filtering of sensitive URL parameters in tool results.
+
 ## v0.6.0
 
 Course lists and searches now follow supported Moodle pagination controls and warn about incomplete scans. Page requests distinguish HTTP failures from empty results.

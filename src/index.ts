@@ -3,7 +3,6 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { LmsBrowserManager } from "./browser.js";
 import { loadConfig } from "./config.js";
 import { createBennettLmsServer } from "./server.js";
-
 import { checkBrowser } from "./doctor.js";
 import { version } from "./version.js";
 
@@ -41,7 +40,7 @@ async function main() {
   };
 
   await server.connect(transport);
-  console.error(`bennett-lms-mcp listening on stdio (baseUrl=${config.baseUrl})`);
+  console.error("bennett-lms-mcp listening on stdio");
 }
 
 main().catch((err) => {
