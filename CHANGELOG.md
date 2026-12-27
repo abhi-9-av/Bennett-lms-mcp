@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.5.0
+
+Produce a portable desktop folder from the same checked files as the npm tarball, with Windows and Unix launchers and locked runtime dependencies.
+
 ## v1.4.0
 
 Interactive setup now offers a client menu, verifies the MCP connection and asks before a JSON file is changed. Noninteractive setup still prints JSON.

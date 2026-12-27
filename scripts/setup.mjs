@@ -22,8 +22,9 @@ if (!supported) {
 } else {
   let step = "dependency installation";
   try {
-    // npm ci rebuilds the local dependency tree and runs the project's prepare script.
-    run([process.env.npm_execpath, "ci", "--include=dev", "--no-fund", "--no-audit"]);
+    // The desktop download already contains JavaScript. Only a source checkout needs tsc.
+    const install = pkg.bennettDesktop ? ["--omit=dev", "--ignore-scripts"] : ["--include=dev"];
+    run([process.env.npm_execpath, "ci", ...install, "--no-fund", "--no-audit"]);
     if (!process.env.LMS_EXECUTABLE_PATH && !process.env.LMS_BROWSER_CHANNEL) {
       step = "Chromium installation";
       run([fileURLToPath(new URL("node_modules/playwright/cli.js", root)), "install", "chromium"]);

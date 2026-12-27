@@ -107,6 +107,8 @@ Run the same command from the new version to upgrade. Substitute `--disconnect` 
 
 ## Development
 
+`npm run desktop` creates an isolated distribution folder under `.release`. It includes prebuilt JavaScript, the plugin, launchers and a lockfile. Run `npm run test:desktop` after building to install and test a fresh copy. The portable folder needs Node and network access on first setup, but no TypeScript installation.
+
 Run `npm run verify` from a checkout after setup. It builds the server, runs unit and MCP tests using a local Moodle mock, checks package contents, queries npm advisories and tests Chromium startup. No university account is needed. To build a local installable archive use `npm pack`. The package includes compiled server files, plugin metadata, the skill and documentation.
 
 ## Environment Variables (Optional)
