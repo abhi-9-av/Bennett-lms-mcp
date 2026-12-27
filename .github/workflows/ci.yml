@@ -2,6 +2,7 @@ name: Desktop compatibility
 on:
   push:
     branches: [main, 'preview/**']
+    tags: ['v2.0.0']
   pull_request:
   workflow_dispatch:
 
@@ -31,3 +32,40 @@ jobs:
       - name: Run local Moodle tests and check package contents
         working-directory: Study Folder
         run: npm run verify
+      - name: Verify a clean install without TypeScript
+        working-directory: Study Folder
+        run: npm run test:desktop
+
+  distribution:
+    needs: desktop
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v2.0.0'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Build the release files
+        id: package
+        run: |
+          test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+          npm run release:files
+      - name: Verify checksums and publish the tagged version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: ${{ steps.package.outputs.directory }}
+        run: |
+          cd "$FILES"
+          sha256sum --check SHA256SUMS
+          unzip -tq *-desktop.zip
+          gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
+            --title "Bennett LMS MCP $GITHUB_REF_NAME" \
+            --notes "Download the desktop ZIP and extract it. Install Node.js 24.15+ in the 24.x line or Node 26+. Open Setup.cmd on Windows, Setup.command on macOS, or run npm run setup inside the folder. The wizard checks Chromium and the MCP connection. Sign in only in your browser. Unofficial student project." \
+            *-desktop.zip *.tgz SHA256SUMS

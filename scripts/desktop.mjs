@@ -62,3 +62,24 @@ if (process.argv.includes("--test")) {
     fs.rmSync(testDir, { recursive: true, force: true, maxRetries: 4 });
   }
 }
+
+if (process.argv.includes("--archive")) {
+  const { createHash } = await import("node:crypto");
+  const stem = path.basename(folder);
+  const zip = stem + "-desktop.zip";
+  const tarball = stem + ".tgz";
+  // No environment metadata, dependencies, student files or previous outputs.
+  execFileSync("zip", ["-X", "-q", "-r", zip, stem], { cwd: out });
+  execFileSync(process.execPath, [
+    process.env.npm_execpath, "pack", "--silent", "--ignore-scripts", "--pack-destination", out,
+  ]);
+  const hashes = [zip, tarball].map(file => {
+    const hash = createHash("sha256").update(fs.readFileSync(path.join(out, file))).digest("hex");
+    return `${hash}  ${file}\n`;
+  });
+  fs.writeFileSync(path.join(out, "SHA256SUMS"), hashes.join(""));
+  console.log(`Release files saved in ${path.relative(".", out)}`);
+  if (process.env.GITHUB_OUTPUT) {
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, `directory=${path.relative(".", out)}\n`);
+  }
+}

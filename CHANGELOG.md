@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.0.0
+
+The desktop ZIP includes prebuilt JavaScript, platform launchers and a guided setup for JSON clients, VS Code, Codex and local plugins. Setup installs runtime dependencies and Chromium. Existing MCP tools remain compatible.
+
 ## v1.5.0
 
 Produce a portable desktop folder from the same checked files as the npm tarball, with Windows and Unix launchers and locked runtime dependencies.

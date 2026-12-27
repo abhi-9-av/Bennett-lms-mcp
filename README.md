@@ -6,22 +6,25 @@ Use your MCP client to check Bennett iLearn deadlines, track assignments, find l
 
 ## Quick start
 
-1. Install [Node.js](https://nodejs.org/) with npm. Use Node 24.15+ in the 24.x line, Node 26+, or Node 22.22.2+ in the 22.x line.
-2. Choose **Code → Download ZIP** on GitHub and extract it into a folder you plan to keep. Open Terminal or PowerShell inside the folder containing `package.json`.
-3. Run the setup command.
+1. Install [Node.js with npm](https://nodejs.org/). We recommend Node 24.15+ in the 24.x line. Node 22.22.2+ in the 22.x line and Node 26+ also work.
+2. [Download the v2 desktop ZIP](https://github.com/abhi-9-av/Bennett-lms-mcp/releases/download/v2.0.0/bennett-lms-mcp-2.0.0-desktop.zip). Extract the entire folder to a permanent location. Use the desktop asset for a prebuilt installation.
+3. On Windows open **Setup.cmd**. On macOS open **Setup.command**. On Linux, or to start from a terminal on any platform, run the command below inside the extracted folder.
 
 ```sh
 npm run setup
 ```
 
-Setup runs `npm ci` to replace local dependencies and build the server, installs Playwright Chromium unless you configured a browser override, and checks browser startup and MCP tool discovery. It uses a temporary browser profile. Choose a client from the menu. Press Enter to print settings. Writing a personal JSON file requires a path and explicit confirmation. To skip the menu, use `npm run setup -- json`, `vscode` or `codex`. Rerun the menu later with `node dist/src/index.js --wizard`.
+The first setup needs internet access. It installs runtime dependencies and Playwright Chromium, checks that the browser opens with a temporary profile, then verifies the connection to all 15 tools. A configured browser override skips the Chromium download. The source checkout also builds TypeScript during setup.
+
+**Choose your client** in the menu. Press Enter to print settings. Writing a personal JSON file requires a path and confirmation. For unattended setup use `npm run setup -- json`, `npm run setup -- vscode` or `npm run setup -- codex`. To reopen the menu without reinstalling, run `node dist/src/index.js --wizard`.
 
 ### Connect your client
 
-Choose **one** method. Running two servers with the same browser profile can cause a profile lock.
+Use one connection per browser profile. Running two servers with the same profile can cause a lock.
 
-- **Desktop client with JSON settings** — Copy the JSON printed at the end of setup. If you already have an `mcpServers` object, add only its new `bennett-lms` entry. Save and restart the client. The generated paths are specific to your computer. Keep them private.
-- **Local Agent Plugin** — In a client supporting the [Agent Plugins 1.0 stdio specification](https://agent-plugins.org/specification), load the prepared folder containing `plugin.json`. The client needs `node` on its PATH and access to the built folder including `dist` and `node_modules`. This method includes the [weekly study skill](skills/weekly-study/SKILL.md) and needs no global npm install. If the client only accepts hosted plugins or copies the folder without its dependencies, use JSON settings where available.
+- **Standard JSON or VS Code** — Add the printed entry under `mcpServers` or, for VS Code, `servers`. If the wizard already wrote your settings, just restart the client.
+- **Codex** — Merge the printed TOML into your personal `config.toml` and restart the client. Keep generated paths private.
+- **Local Agent Plugin** — Load the prepared folder containing `plugin.json` in a client that supports [Agent Plugins 1.0 stdio](https://agent-plugins.org/specification). Keep Node on the client PATH. The plugin includes the [weekly study skill](skills/weekly-study/SKILL.md). If the client copies the folder without its dependencies, use the client configuration instead.
 
 Ask the assistant to run `lms_open_login`. Sign in directly in the browser window, including any MFA checks. After the window closes, ask for `lms_check_session` and then `lms_list_courses`.
 
@@ -55,7 +58,6 @@ Run the same command from the new version to upgrade. Substitute `--disconnect` 
 | PowerShell blocks npm.ps1 | Run `npm.cmd run setup` instead. |
 | Folder or profile is locked | Close other instances of this server before retrying. |
 | Client cannot find the plugin command | Use the generated JSON, which contains the full Node and server paths. |
-
 
 ### Try it
 
@@ -96,16 +98,17 @@ Run the same command from the new version to upgrade. Substitute `--disconnect` 
 - Resources: `bennett-lms://status`, `bennett-lms://downloads`
 - Prompts: `weekly-study-briefing`, `course-deep-dive`
 
-## Road to v2
+## Updating from v1
 
-| Milestone | What students should be able to do | How to verify it |
-|---|---|---|
-| 1.1 | Set up a downloaded folder with one command | Check browser launch, generated JSON and plugin discovery on Windows, macOS and Linux. |
-| 1.2 | Connect using a tested guide for their client | Try a fresh setup in two real desktop clients, including a setup without a shell PATH. |
-| 1.3 | Upgrade without losing another MCP server or a saved session | Test upgrades, rollback and uninstall with synthetic profiles and sample client settings. |
-| 2.0 | Install a versioned distribution without a source build | Test the packaged release on all three systems, verify release contents and run an opt-in iLearn sign-in pilot. |
+Keep the old folder while you set up the new version. Close the old server before testing v2. For a manually configured client replace just the old Bennett entry with the new output. To revert, point it back to the previous folder. Session files and downloads remain in the same location. For wizard-managed entries see [upgrade or removal](#upgrade-or-remove-a-json-connection).
+
+## Release verification
+
+Each desktop release includes `SHA256SUMS`. Compare the ZIP's hash with the corresponding line before extraction using `shasum -a 256` on macOS, `sha256sum` on Linux, or `Get-FileHash` in PowerShell. The accompanying npm tarball is for local installation with npm. It requires a compatible browser. The source development commands below apply to a full repository checkout.
 
 ## Development
+
+On macOS or Linux with the zip utility, run `npm run release:files` in a clean checkout after installing dependencies. The command produces a desktop ZIP, npm tarball and checksums in an isolated directory under `.release`.
 
 `npm run desktop` creates an isolated distribution folder under `.release`. It includes prebuilt JavaScript, the plugin, launchers and a lockfile. Run `npm run test:desktop` after building to install and test a fresh copy. The portable folder needs Node and network access on first setup, but no TypeScript installation.
 
