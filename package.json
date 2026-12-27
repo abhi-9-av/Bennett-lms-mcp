@@ -1,6 +1,6 @@
 {
   "name": "bennett-lms-mcp",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Local Playwright-based MCP server for Bennett University iLearn LMS (lms.bennett.edu.in)",
   "type": "module",
   "main": "dist/src/index.js",

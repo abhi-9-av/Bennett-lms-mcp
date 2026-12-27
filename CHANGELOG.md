@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.0
+
+Generate JSON for standard MCP clients or VS Code and TOML for Codex. Configuration is printed locally without editing client settings.
+
 ## v1.1.0
 
 Added one-command setup, generated desktop client JSON, local plugin launching without a global npm install, and a Windows, macOS and Linux test workflow.

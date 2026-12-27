@@ -17,7 +17,34 @@ export function clientConfig(command = process.execPath, entry = fileURLToPath(n
   return { mcpServers: { "bennett-lms": server } };
 }
 
-export async function printConfig(verify: boolean) {
+export const formats = ["json", "vscode", "codex"] as const;
+export type Format = (typeof formats)[number];
+
+export function parseFormat(value = "json"): Format {
+  const format = formats.find(f => f === value);
+  if (!format) throw new Error("Choose json, vscode or codex.");
+  return format;
+}
+
+export function formatConfig(config: ReturnType<typeof clientConfig>, format: Format) {
+  const server = config.mcpServers["bennett-lms"];
+  if (format === "codex") {
+    const lines = [
+      "[mcp_servers.bennett-lms]",
+      `command = ${JSON.stringify(server.command)}`,
+      `args = ${JSON.stringify(server.args)}`,
+    ];
+    if (server.env) {
+      lines.push("", "[mcp_servers.bennett-lms.env]");
+      for (const [key, value] of Object.entries(server.env)) lines.push(`${key} = ${JSON.stringify(value)}`);
+    }
+    return lines.join("\n");
+  }
+  const data = format === "vscode" ? { servers: { "bennett-lms": { type: "stdio", ...server } } } : config;
+  return JSON.stringify(data, null, 2);
+}
+
+export async function printConfig(verify: boolean, format: Format = "json") {
   const config = clientConfig();
   if (verify) {
     await checkBrowser(loadConfig());
@@ -35,7 +62,7 @@ export async function printConfig(verify: boolean) {
     } finally {
       await client.close();
     }
-    console.error("Copy the JSON below into your MCP client. Keep these local paths private.");
+    console.error("Copy the configuration below into your MCP client. Keep these local paths private.");
   }
-  console.log(JSON.stringify(config, null, 2));
+  console.log(formatConfig(config, format));
 }

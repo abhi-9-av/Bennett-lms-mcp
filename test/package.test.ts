@@ -73,3 +73,16 @@ test("setup verifies the connection without touching a student's LMS folders", (
     rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
   }
 });
+
+test("client-specific settings support VS Code stdio and Codex TOML", () => {
+  const env = { ...process.env, LMS_EXECUTABLE_PATH: "", LMS_BROWSER_CHANNEL: "chrome" };
+  const output = (format: string) => execFileSync(process.execPath, [entry, "--config", format],
+    { env, encoding: "utf8", stdio: "pipe" });
+  const standard = JSON.parse(output("json")).mcpServers["bennett-lms"];
+  assert.deepEqual(JSON.parse(output("vscode")), { servers: { "bennett-lms": { type: "stdio", ...standard } } });
+  assert.equal(output("codex").trim(), [
+    "[mcp_servers.bennett-lms]", `command = ${JSON.stringify(process.execPath)}`,
+    `args = ${JSON.stringify([entry])}`, "", "[mcp_servers.bennett-lms.env]", 'LMS_BROWSER_CHANNEL = "chrome"',
+  ].join("\n"));
+  assert.throws(() => output("unrecognized"));
+});

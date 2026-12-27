@@ -9,12 +9,13 @@ import { version } from "./version.js";
 async function main() {
   if (process.argv[2] === "--version") return console.log(version);
   if (process.argv[2] === "--help") {
-    return console.log("bennett-lms-mcp [--version | --doctor | --setup | --config | --help]  Start without flags for stdio MCP.");
+    return console.log("bennett-lms-mcp [--version | --doctor | --setup [format] | --config [json|vscode|codex] | --help]  Start without flags for stdio MCP.");
   }
   if (process.argv[2] === "--doctor") return checkBrowser(loadConfig());
   if (process.argv[2] === "--config" || process.argv[2] === "--setup") {
-    const { printConfig } = await import("./setup.js");
-    return printConfig(process.argv[2] === "--setup");
+    const { printConfig, parseFormat } = await import("./setup.js");
+    if (process.argv.length > 4) throw new Error("Expected a single client format.");
+    return printConfig(process.argv[2] === "--setup", parseFormat(process.argv[3]));
   }
   if (process.argv.length > 2) {
     console.error("Unknown option. Run bennett-lms-mcp --help.");

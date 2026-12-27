@@ -25,6 +25,16 @@ Choose **one** method. Running two servers with the same browser profile can cau
 
 Ask the assistant to run `lms_open_login`. Sign in directly in the browser window, including any MFA checks. After the window closes, ask for `lms_check_session` and then `lms_list_courses`.
 
+### Client formats
+
+From the prepared folder, print only the settings you need. These commands work even if your editor cannot find Node on its PATH. Keep generated paths out of shared project settings.
+
+| Client | Command | Destination |
+|---|---|---|
+| [Codex](https://developers.openai.com/codex/mcp/) | `npm run --silent config -- codex` | Add the TOML block to your personal Codex `config.toml`, replacing an existing Bennett block if present. |
+| [VS Code](https://code.visualstudio.com/docs/agent-customization/mcp-servers) | `npm run --silent config -- vscode` | Open the user MCP configuration and merge the entry under `servers`. |
+| Other JSON clients | `npm run --silent config -- json` | Use the client’s personal configuration under `mcpServers`. |
+
 ### Troubleshooting
 
 | Symptom | What to do |
