@@ -35,6 +35,16 @@ From the prepared folder, print only the settings you need. These commands work 
 | [VS Code](https://code.visualstudio.com/docs/agent-customization/mcp-servers) | `npm run --silent config -- vscode` | Open the user MCP configuration and merge the entry under `servers`. |
 | Other JSON clients | `npm run --silent config -- json` | Use the client’s personal configuration under `mcpServers`. |
 
+### Upgrade or remove a JSON connection
+
+To manage a personal settings file explicitly, close the client first. In your prepared folder, replace the quoted path below with your own file. For VS Code, use `vscode` instead of `json`.
+
+```sh
+node dist/src/index.js --connect "path/to/settings.json" json
+```
+
+Run the same command from the new version to upgrade. Substitute `--disconnect` to remove the entry or `--rollback` to undo the last change. Keep the previous folder for rollback. Only strict JSON is supported. The command reformats the file and refuses manually edited Bennett entries. It keeps one prior Bennett entry under `~/.bennett-lms-mcp/registrations`. Other servers, downloads and saved login state stay in place. For Codex, manage the printed TOML block manually.
+
 ### Troubleshooting
 
 | Symptom | What to do |

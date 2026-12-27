@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.0
+
+Add opt-in connect, disconnect and rollback commands for strict JSON files. Preserve unrelated client settings and refuse to replace unmanaged entries.
+
 ## v1.2.0
 
 Generate JSON for standard MCP clients or VS Code and TOML for Codex. Configuration is printed locally without editing client settings.
