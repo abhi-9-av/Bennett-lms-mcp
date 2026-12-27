@@ -14,7 +14,7 @@ Use your MCP client to check Bennett iLearn deadlines, track assignments, find l
 npm run setup
 ```
 
-Setup runs `npm ci` to replace local dependencies and build the server, installs Playwright Chromium unless you configured a browser override, and checks browser startup and MCP tool discovery. It uses a temporary browser profile. It does not sign you in or change your MCP client settings.
+Setup runs `npm ci` to replace local dependencies and build the server, installs Playwright Chromium unless you configured a browser override, and checks browser startup and MCP tool discovery. It uses a temporary browser profile. Choose a client from the menu. Press Enter to print settings. Writing a personal JSON file requires a path and explicit confirmation. To skip the menu, use `npm run setup -- json`, `vscode` or `codex`. Rerun the menu later with `node dist/src/index.js --wizard`.
 
 ### Connect your client
 

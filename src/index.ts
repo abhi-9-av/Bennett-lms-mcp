@@ -9,12 +9,16 @@ import { version } from "./version.js";
 async function main() {
   if (process.argv[2] === "--version") return console.log(version);
   if (process.argv[2] === "--help") {
-    return console.log("bennett-lms-mcp [--version | --doctor | --setup [format] | --config [json|vscode|codex] | --connect/--disconnect/--rollback FILE.json [json|vscode] | --help]  Start without flags for stdio MCP.");
+    return console.log("bennett-lms-mcp [--version | --doctor | --wizard | --setup [format] | --config [json|vscode|codex] | --connect/--disconnect/--rollback FILE.json [json|vscode] | --help]  Start without flags for stdio MCP.");
   }
   if (["--connect", "--disconnect", "--rollback"].includes(process.argv[2])) {
     const { register } = await import("./registration.js");
     if (process.argv.length > 5) throw new Error("Too many registration arguments.");
     return console.log(register(process.argv[2].slice(2), process.argv[3], process.argv[4]));
+  }
+  if (process.argv[2] === "--wizard") {
+    const { wizard } = await import("./wizard.js");
+    return wizard();
   }
   if (process.argv[2] === "--doctor") return checkBrowser(loadConfig());
   if (process.argv[2] === "--config" || process.argv[2] === "--setup") {

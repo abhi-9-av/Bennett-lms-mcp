@@ -44,25 +44,30 @@ export function formatConfig(config: ReturnType<typeof clientConfig>, format: Fo
   return JSON.stringify(data, null, 2);
 }
 
-export async function printConfig(verify: boolean, format: Format = "json") {
+export async function verifySetup() {
   const config = clientConfig();
-  if (verify) {
-    await checkBrowser(loadConfig());
-    if (process.exitCode) return;
-    const client = new Client({ name: "bennett-setup", version });
-    try {
-      await client.connect(new StdioClientTransport({
-        ...config.mcpServers["bennett-lms"], stderr: "ignore",
-      }));
-      const { tools } = await client.listTools();
-      if (client.getServerVersion()?.version !== version || !tools.some(t => t.name === "lms_open_login")) {
-        throw new Error("Unexpected MCP server response.");
-      }
-      console.error(`Verified Bennett LMS MCP ${version} with ${tools.length} tools.`);
-    } finally {
-      await client.close();
+  await checkBrowser(loadConfig());
+  if (process.exitCode) return false;
+  const client = new Client({ name: "bennett-setup", version });
+  try {
+    await client.connect(new StdioClientTransport({
+      ...config.mcpServers["bennett-lms"], stderr: "ignore",
+    }));
+    const { tools } = await client.listTools();
+    if (client.getServerVersion()?.version !== version || !tools.some(t => t.name === "lms_open_login")) {
+      throw new Error("Unexpected MCP server response.");
     }
+    console.error(`Verified Bennett LMS MCP ${version} with ${tools.length} tools.`);
+  } finally {
+    await client.close();
+  }
+  return true;
+}
+
+export async function printConfig(verify: boolean, format: Format = "json") {
+  if (verify) {
+    if (!await verifySetup()) return;
     console.error("Copy the configuration below into your MCP client. Keep these local paths private.");
   }
-  console.log(formatConfig(config, format));
+  console.log(formatConfig(clientConfig(), format));
 }

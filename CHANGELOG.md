@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.0
+
+Interactive setup now offers a client menu, verifies the MCP connection and asks before a JSON file is changed. Noninteractive setup still prints JSON.
+
 ## v1.3.0
 
 Add opt-in connect, disconnect and rollback commands for strict JSON files. Preserve unrelated client settings and refuse to replace unmanaged entries.

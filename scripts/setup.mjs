@@ -29,7 +29,9 @@ if (!supported) {
       run([fileURLToPath(new URL("node_modules/playwright/cli.js", root)), "install", "chromium"]);
     }
     step = "local browser and MCP checks";
-    execFileSync(process.execPath, [fileURLToPath(new URL(pkg.main, root)), "--setup", ...process.argv.slice(2)], {
+    const interactive = process.argv.length === 2 && process.stdin.isTTY && process.stdout.isTTY;
+    const args = interactive ? ["--wizard"] : ["--setup", ...process.argv.slice(2)];
+    execFileSync(process.execPath, [fileURLToPath(new URL(pkg.main, root)), ...args], {
       cwd: root, stdio: "inherit",
     });
   } catch {
