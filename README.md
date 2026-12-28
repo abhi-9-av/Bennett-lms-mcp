@@ -2,19 +2,29 @@
 
 Use your MCP client to check Bennett iLearn deadlines, track assignments, find lecture slides and read grade reports. This is an unofficial student project. Each student signs in through a separate local Chromium profile.
 
-**15 tools · 2 resources · 2 prompts** · [Release notes](CHANGELOG.md)
+**17 tools · 2 resources · 2 prompts** · [Release notes](CHANGELOG.md)
+
+## Plan your week
+
+> Show the next seven days of coursework. Separate submitted work, drafts and anything I need to verify.
+
+> Export my next 14 days of deadlines for Calculus to a local calendar file.
+
+The planner reads the visible Moodle calendar and dashboard. It sorts explicit times in India time, keeps earlier events from today marked as past, and moves confirmed submissions to a separate list. Dates without a reliable day and time appear under `review`, outside the dated agenda. The planner checks up to 20 distinct linked assignments per request. A failed lookup stays unknown. Other activities such as quizzes have no submission check.
+
+The optional calendar export writes a new `.ics` file in the downloads folder. Import it into your calendar app to see deadlines as point-in-time events. The file includes course and event titles, times and identifiers, and omits LMS links, grades and submission details. Keep it private. Future items with unknown status are included. Past, submitted and ambiguous items are skipped. Export is a snapshot and does not update earlier imports or send anything to a calendar service.
 
 ## Quick start
 
 1. Install [Node.js with npm](https://nodejs.org/). We recommend Node 24.15+ in the 24.x line. Node 22.22.2+ in the 22.x line and Node 26+ also work.
-2. [Download the v2 desktop ZIP](https://github.com/abhi-9-av/Bennett-lms-mcp/releases/download/v2.0.0/bennett-lms-mcp-2.0.0-desktop.zip). Extract the entire folder to a permanent location. Use the desktop asset for a prebuilt installation.
+2. [Download the v3 desktop ZIP](https://github.com/abhi-9-av/Bennett-lms-mcp/releases/download/v3.0.0/bennett-lms-mcp-3.0.0-desktop.zip). Extract the entire folder to a permanent location. Use the desktop asset for a prebuilt installation.
 3. On Windows open **Setup.cmd**. On macOS open **Setup.command**. On Linux, or to start from a terminal on any platform, run the command below inside the extracted folder.
 
 ```sh
 npm run setup
 ```
 
-The first setup needs internet access. It installs runtime dependencies and Playwright Chromium, checks that the browser opens with a temporary profile, then verifies the connection to all 15 tools. A configured browser override skips the Chromium download. The source checkout also builds TypeScript during setup.
+The first setup needs internet access. It installs runtime dependencies and Playwright Chromium, checks that the browser opens with a temporary profile, then verifies the connection to all 17 tools. A configured browser override skips the Chromium download. The source checkout also builds TypeScript during setup.
 
 **Choose your client** in the menu. Press Enter to print settings. Writing a personal JSON file requires a path and confirmation. For unattended setup use `npm run setup -- json`, `npm run setup -- vscode` or `npm run setup -- codex`. To reopen the menu without reinstalling, run `node dist/src/index.js --wizard`.
 
@@ -77,7 +87,9 @@ Run the same command from the new version to upgrade. Substitute `--disconnect` 
 
 ## Capabilities
 
-### Tools (15)
+### Tools (17)
+- `lms_study_plan` — Read the agenda, confirmed submissions, dates needing review and coverage warnings. Optional `days` from 1 to 31 defaults to 7 including today. Optional `course` filters by displayed course name.
+- `lms_export_calendar` — Save a fresh local iCalendar snapshot with the same filters. Reports the filename and skip counts. Writes nothing when there are no eligible events.
 - `lms_track_assignments` — Checks visible assignments by numeric course ID. Follow `nextOffset` for more pages. Unknown states require manual verification.
 - `lms_download_files` — Saves up to ten selected file or resource URLs. Skips duplicate URLs and reports failures in input order.
 - `lms_check_session` — Checks if the saved session is authenticated to Bennett LMS.
@@ -98,9 +110,9 @@ Run the same command from the new version to upgrade. Substitute `--disconnect` 
 - Resources: `bennett-lms://status`, `bennett-lms://downloads`
 - Prompts: `weekly-study-briefing`, `course-deep-dive`
 
-## Updating from v1
+## Updating from v1 or v2
 
-Keep the old folder while you set up the new version. Close the old server before testing v2. For a manually configured client replace just the old Bennett entry with the new output. To revert, point it back to the previous folder. Session files and downloads remain in the same location. For wizard-managed entries see [upgrade or removal](#upgrade-or-remove-a-json-connection).
+Keep the old folder while you set up the new version. Close the old server before testing v3. For a manually configured client replace just the old Bennett entry with the new output. To revert, point it back to the previous folder. Session files and downloads remain in the same location. For wizard-managed entries see [upgrade or removal](#upgrade-or-remove-a-json-connection).
 
 ## Release verification
 

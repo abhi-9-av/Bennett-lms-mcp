@@ -569,11 +569,19 @@ export class LmsBrowserManager {
    * Fetches server-rendered LMS pages via authenticated HTTP requests (fast batch scanning).
    */
   async fetchPagesFast(urlsOrPaths: string[]): Promise<FetchedPage[]> {
+    const results = await this.fetchPageResults(urlsOrPaths);
+    return results.map(result => {
+      if (result.status === "rejected") throw result.reason;
+      return result.value;
+    });
+  }
+
+  async fetchPageResults(urlsOrPaths: string[]): Promise<PromiseSettledResult<FetchedPage>[]> {
     const resolvedUrls = urlsOrPaths.map((u) => resolveLmsUrl(u, this.config.baseUrl).toString());
 
     return this.runExclusive(async () => {
       const context = await this.ensureHeadlessOrActiveContext();
-      const results: FetchedPage[] = [];
+      const results: PromiseSettledResult<FetchedPage>[] = [];
       const concurrency = 4;
 
       for (let i = 0; i < resolvedUrls.length; i += concurrency) {
@@ -593,10 +601,7 @@ export class LmsBrowserManager {
             }
           })
         );
-        for (const result of batchResults) {
-          if (result.status === "rejected") throw result.reason;
-          results.push(result.value);
-        }
+        results.push(...batchResults);
       }
 
       return results;

@@ -2,7 +2,7 @@ name: Desktop compatibility
 on:
   push:
     branches: [main, 'preview/**']
-    tags: ['v2.0.0']
+    tags: ['v3.0.0']
   pull_request:
   workflow_dispatch:
 
@@ -42,7 +42,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-    if: github.event_name == 'push' && github.ref == 'refs/tags/v2.0.0'
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v3.0.0'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -67,5 +67,5 @@ jobs:
           unzip -tq *-desktop.zip
           gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
             --title "Bennett LMS MCP $GITHUB_REF_NAME" \
-            --notes "Download the desktop ZIP and extract it. Install Node.js 24.15+ in the 24.x line or Node 26+. Open Setup.cmd on Windows, Setup.command on macOS, or run npm run setup inside the folder. The wizard checks Chromium and the MCP connection. Sign in only in your browser. Unofficial student project." \
+            --notes "New in v3 — ask for a seven-day study plan or export upcoming deadlines to an .ics file. Download the desktop ZIP and extract it. Install Node.js 24.15+ in the 24.x line or Node 26+. Open Setup.cmd on Windows, Setup.command on macOS, or run npm run setup inside the folder. The wizard checks Chromium and the MCP connection. Sign in only in your browser. Unofficial student project." \
             *-desktop.zip *.tgz SHA256SUMS

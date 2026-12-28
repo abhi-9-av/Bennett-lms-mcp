@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bennett-lms",
-  "version": "2.0.0",
-  "description": "Unofficial local iLearn tools and weekly study planning for Bennett students."
+  "version": "3.0.0",
+  "description": "Unofficial Bennett iLearn tools with a weekly study planner and local calendar export."
 }

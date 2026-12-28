@@ -37,6 +37,7 @@ downloads/
 *.p12
 *.sqlite*
 *.tgz
+*.ics
 playwright-report/
 test-results/
 .envrc

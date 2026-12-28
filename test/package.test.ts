@@ -59,7 +59,7 @@ test("setup verifies the connection without touching a student's LMS folders", (
     const run = spawnSync(process.execPath, [entry, "--setup"], { env, encoding: "utf8", timeout: 45000 });
     assert.equal(run.status, 0, run.stderr);
     assert.equal(JSON.parse(run.stdout).mcpServers["bennett-lms"].args[0], entry);
-    assert.match(run.stderr, /15 tools/);
+    assert.match(run.stderr, /17 tools/);
     assert.equal(existsSync(profile), false);
     const bad = spawnSync(process.execPath, [entry, "--setup"], {
       env: { ...env, LMS_EXECUTABLE_PATH: path.join(dir, "missing-browser") },

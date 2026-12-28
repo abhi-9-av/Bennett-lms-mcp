@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.0.0
+
+Plan the week from calendar and dashboard deadlines, check assignment submission states, and export a local iCalendar file. The planner flags missing sources and ambiguous dates. All 15 earlier tools are still available.
+
 ## v2.0.0
 
 The desktop ZIP includes prebuilt JavaScript, platform launchers and a guided setup for JSON clients, VS Code, Codex and local plugins. Setup installs runtime dependencies and Chromium. Existing MCP tools remain compatible.

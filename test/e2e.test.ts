@@ -11,6 +11,8 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 function startRealisticBennettMoodleMock() {
   const pdfBytes = Buffer.from("%PDF-1.4\n%Bennett-Lecture-1\n");
 
+  let planFixture = false;
+  const future = new Date(Date.now() + 86400000).toISOString();
   const server = http.createServer((req, res) => {
     const reqUrl = req.url || "/";
     const authed = (req.headers.cookie || "").includes("MoodleSession=live_token");
@@ -134,7 +136,13 @@ function startRealisticBennettMoodleMock() {
 
     if (reqUrl.startsWith("/calendar/view.php")) {
       res.writeHead(200, htmlHeaders);
-      res.end(`<body data-userid="42"><div class="usermenu"><a href="/login/logout.php">Log out</a></div><div class="eventlist"></div></body>`);
+      res.end(`<body data-userid="42"><div class="usermenu"><a href="/login/logout.php">Log out</a></div><div class="eventlist">
+          ${planFixture ? `<div class="event"><h3 class="name">Project</h3><span class="course-name">Demo</span>
+          <time datetime="${future}">Tomorrow</time><a href="/mod/assign/view.php?id=192812">Open</a></div>
+          <div class="event"><h3 class="name">Unverified</h3><span class="course-name">Demo</span>
+          <time datetime="${future}">Tomorrow</time><a href="/mod/assign/view.php?id=900">Open</a></div>` : ""}
+        </div></body>`);
+      planFixture = true;
       return;
     }
 
@@ -333,6 +341,19 @@ test("Full stdio MCP server E2E against realistic Bennett Moodle mock", async ()
     assert.equal(batch.failed, 1);
     assert.equal(batch.duplicates, 1);
     assert.equal(batch.results[0].filename, "Lecture 1-2.pdf");
+
+    const plan = await callJson(client, "lms_study_plan", { course: "demo" });
+    assert.equal(plan.agenda.length, 2);
+    assert.equal(plan.agenda[0].state, "pending");
+    assert.equal(plan.agenda[1].state, "unknown");
+    assert.equal(plan.warnings.length, 1);
+    const snapshot = await callJson(client, "lms_export_calendar", { course: "demo" });
+    assert.equal(snapshot.exported, 2);
+    const calendar = fs.readFileSync(path.join(downloadsDir, snapshot.filename), "utf8");
+    assert.equal(calendar.match(/BEGIN:VEVENT/g)?.length, 2);
+    assert.doesNotMatch(calendar, /MoodleSession|Test Student|https?:/);
+    const invalid = await client.callTool({ name: "lms_study_plan", arguments: { days: 32 } });
+    assert.equal(invalid.isError, true);
 
     const statusRes = await client.readResource({ uri: "bennett-lms://status" });
     assert.match((statusRes.contents[0] as { text: string }).text, /Test Student/);

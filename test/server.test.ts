@@ -97,7 +97,7 @@ function extractFirstText(result: unknown): string {
   return first.text!;
 }
 
-test("MCP server registers all 15 tools, 2 resources, and 2 prompts", async () => {
+test("MCP server registers all 17 tools, 2 resources, and 2 prompts", async () => {
   const cfg = loadConfig({ LMS_BASE_URL: BASE });
   const fake = new FakeLmsClient();
   fake.pages.set("/my/courses.php", {
@@ -169,6 +169,7 @@ test("MCP server registers all 15 tools, 2 resources, and 2 prompts", async () =
     "lms_check_session",
     "lms_download_file",
     "lms_download_files",
+    "lms_export_calendar",
     "lms_get_assignment",
     "lms_get_course_content",
     "lms_get_forum",
@@ -180,6 +181,7 @@ test("MCP server registers all 15 tools, 2 resources, and 2 prompts", async () =
     "lms_open_login",
     "lms_read_page",
     "lms_search_courses",
+    "lms_study_plan",
     "lms_track_assignments",
   ]);
 
@@ -266,7 +268,7 @@ test("MCP server registers all 15 tools, 2 resources, and 2 prompts", async () =
   await server.close();
 });
 
-test("compiled dist/src/index.js starts over real stdio transport and lists all 15 tools", async () => {
+test("compiled dist/src/index.js starts over real stdio transport and lists all 17 tools", async () => {
   const testDir = path.dirname(fileURLToPath(import.meta.url));
   const serverPath = path.resolve(testDir, "..", "src", "index.js");
 
@@ -280,7 +282,7 @@ test("compiled dist/src/index.js starts over real stdio transport and lists all 
   await client.connect(transport);
   try {
     const listed = await client.listTools();
-    assert.equal(listed.tools.length, 15);
+    assert.equal(listed.tools.length, 17);
   } finally {
     await client.close();
   }

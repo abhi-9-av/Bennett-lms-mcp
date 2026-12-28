@@ -48,6 +48,7 @@ export interface CourseContentResult {
 export interface DeadlineItem {
   title: string;
   dueText?: string;
+  dateTime?: string;
   course?: string;
   url?: string;
   eventType?: string;
@@ -398,7 +399,7 @@ const bennettDate = new Intl.DateTimeFormat("sv-SE", {
 });
 
 export function deadlineKey(item: DeadlineItem): string {
-  return JSON.stringify([item.url, item.title, item.dueText, item.course, item.eventType]);
+  return JSON.stringify([item.url, item.title, item.dueText, item.course, item.eventType, item.dateTime]);
 }
 
 /**
@@ -493,7 +494,10 @@ export function parseUpcomingDeadlines(html: string, pageUrl: string): DeadlineI
       $ev.attr("data-event-type") ||
       (/\bis due\b/i.test(rawTitle) ? "due" : undefined);
 
+    const times = $ev.find("time[datetime]");
+    const dateTime = times.length === 1 ? times.first().attr("datetime") : undefined;
     const item: DeadlineItem = {
+      ...(dateTime ? { dateTime } : {}),
       title: rawTitle,
       ...(dueText ? { dueText } : {}),
       ...(course ? { course } : {}),

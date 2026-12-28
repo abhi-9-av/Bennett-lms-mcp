@@ -1,7 +1,7 @@
 {
   "name": "bennett-lms-mcp",
-  "version": "2.0.0",
-  "description": "Local Playwright-based MCP server for Bennett University iLearn LMS (lms.bennett.edu.in)",
+  "version": "3.0.0",
+  "description": "Local Bennett iLearn MCP server with coursework planning and private calendar export",
   "type": "module",
   "main": "dist/src/index.js",
   "bin": {
@@ -39,11 +39,13 @@
   },
   "files": [
     "dist/src/browser.js",
+    "dist/src/calendar.js",
     "dist/src/config.js",
     "dist/src/doctor.js",
     "dist/src/index.js",
     "dist/src/parsers.js",
     "dist/src/server.js",
+    "dist/src/planner.js",
     "dist/src/registration.js",
     "dist/src/setup.js",
     "dist/src/study.js",
